@@ -132,7 +132,8 @@ def calc_log_posterior(param_vals, state, params, surveys_sep, Pn=False, pNreps=
             # Set state
             state.update_params(param_dict)
 
-            surveys = surveys_sep[0] + surveys_sep[1]
+            surveys = [surveys_sep] #[0] + surveys_sep[1]
+
 
             # Recreate grids every time, but not surveys, so must update survey params
             for i,s in enumerate(surveys):
@@ -165,14 +166,17 @@ def calc_log_posterior(param_vals, state, params, surveys_sep, Pn=False, pNreps=
                     state, new=True, plot=False, method='analytic',
                     datdir=datdir)
                 g0info = [zDMgrid, zvals,dmvals]
+
+            
             
             if len(surveys_sep[0]) != 0:
                 # generates zdm grid
-                grids += mf.initialise_grids(surveys_sep[0], zDMgrid, zvals, dmvals, state, wdist=True, repeaters=False)
-            
-            if len(surveys_sep[1]) != 0:
-                # generates zdm grid
-                grids += mf.initialise_grids(surveys_sep[1], zDMgrid, zvals, dmvals, state, wdist=True, repeaters=True)
+                #grids += mf.initialise_grids(surveys_sep[0], zDMgrid, zvals, dmvals, state, wdist=True, repeaters=False)
+                surveys, gridx = loading.surveys_and_grids(init_state=state, survey_names = "DSA.ecsv", repeaters=False, sdir= '/Users/lmasriba/FRBs/zdm/zdm/data/Surveys')
+            grids = np.array([gridx])
+            #if len(surveys_sep[1]) != 0:
+            #    # generates zdm grid
+            #    grids += mf.initialise_grids(surveys_sep[1], zDMgrid, zvals, dmvals, state, wdist=True, repeaters=True)
             
             # Minimse the constant accross all surveys
             if Pn:
@@ -185,7 +189,7 @@ def calc_log_posterior(param_vals, state, params, surveys_sep, Pn=False, pNreps=
 
             # calculate all the likelihoods
             llsum = 0
-            for s, grid in zip(surveys, grids):
+            for s, grid in zip(surveys, gridx):
                 ll = it.get_log_likelihood(grid,s,Pn=Pn,pNreps=pNreps,ptauw=ptauw)
                 llsum += ll
                 if ind_surveys:

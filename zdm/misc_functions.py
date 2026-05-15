@@ -67,14 +67,14 @@ def get_w_tau_dist(grid,norm=True):
     survey = grid.survey
     Wmethod = survey.width_method
     if Wmethod == 0:
-        print("WARNING: trivial width distribution: all 1ms")
+        #print("WARNING: trivial width distribution: all 1ms")
         widths = np.array([1])
         pw = np.array([1])
         pwz = np.full([grid.zvals.size,1],1.)
         pwdm = np.full([grid.dmvals.size,1],1.)
         return widths,pw,grid.zvals,pwz,grid.dmvals,pwdm
     elif Wmethod == 4:
-        print("WARNING: trivial width distribution: all ",survey.wlist[0]," ms")
+        #print("WARNING: trivial width distribution: all ",survey.wlist[0]," ms")
         widths = survey.wlist
         pw = np.array([1])
         pwz = np.full([grid.zvals.size,1],1.)
@@ -838,19 +838,19 @@ def width_test(
                 linewidth=2,
             )
 
-    print("The total fraction of events detected as a function of experiment are")
-    print("Survey  name   [input_grid]   WA   lognormal     practical")
-    for i, s in enumerate(surveys):
-        print(
-            i,
-            names[i],
-            norates[i],
-            np.sum(warp[i, :]) / WAsum,
-            np.sum(rp[i, :]) / wsum,
-            sprates[i],
-        )
-        # print(i,rates[i,:])
-        # print(i,names[i],np.sum(rates[i,:]),np.sum(rp[i,:]),wsum,np.sum(rp[i,:])/wsum)
+    #print("The total fraction of events detected as a function of experiment are")
+    #print("Survey  name   [input_grid]   WA   lognormal     practical")
+    #for i, s in enumerate(surveys):
+    #    print(
+    #        i,
+    #        names[i],
+    #        norates[i],
+    #        np.sum(warp[i, :]) / WAsum,
+    #        np.sum(rp[i, :]) / wsum,
+    #        sprates[i],
+    #    )
+    # print(i,rates[i,:])
+    # print(i,names[i],np.sum(rates[i,:]),np.sum(rp[i,:]),wsum,np.sum(rp[i,:])/wsum)
 
     if plot:
         plt.plot(

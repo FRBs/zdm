@@ -2,13 +2,13 @@ import argparse
 import numpy as np
 import os
 
-from zdm import figures
-from zdm import iteration as it
+from zdm.zdm import figures
+from zdm.zdm import iteration as it
 
-from zdm import parameters
-from zdm import repeat_grid as zdm_repeat_grid
-from zdm import MCMC
-from zdm import survey
+from zdm.zdm import parameters
+from zdm.zdm import repeat_grid as zdm_repeat_grid
+from zdm.zdm import MCMC_for_slices
+from zdm.zdm import survey
 from astropy.cosmology import Planck18
 
 import matplotlib.pyplot as plt
@@ -86,7 +86,7 @@ def main():
         print("val:", val)
         param = {args.param: {'min': -np.inf, 'max': np.inf}}
 
-        ll, ll_list = MCMC.calc_log_posterior([val], state, param, surveys_sep, grid_params, ind_surveys=True, psnr=True)
+        ll, ll_list = MCMC_for_slices.calc_log_posterior([val], state, param, surveys_sep, grid_params, ind_surveys=True, psnr=True)
         print(ll, ll_list)
         ll_lists.append(ll_list)
         t2 = time.time()

@@ -20,6 +20,7 @@ import cmasher as cmr
 from zdm.zdm import pcosmic
 
 from zdm import cosmology as cos
+from matplotlib.lines import Line2D
 
 def plot_grid(
     zDMgrid,
@@ -65,7 +66,9 @@ def plot_grid(
     ks_stat=1.,
     power_host=0.,
     alpha=None,
-    inbetween=False
+    inbetween=False,
+    mylegend = False,
+    bigplot = False,
 ):
     """
     Very complicated routine for plotting 2D zdm grids 
@@ -199,8 +202,8 @@ def plot_grid(
     
         plt.sca(axiis)
     
-    plt.xlabel(xlabel)
-    plt.ylabel(ylabel)
+    plt.xlabel(xlabel,fontsize=14)
+    plt.ylabel(ylabel, fontsize=14)
     
     nz, ndm = zDMgrid.shape
     
@@ -211,8 +214,8 @@ def plot_grid(
         nz = zvals.size
         zDMgrid = zDMgrid[: ixmax[0], :]
         if othergrids:
-            for grid in othergrids:
-                grid = grid[: ixmax[0], :]
+            #for grid in othergrids:
+            grid = np.array(othergrids)[: ixmax[0], :]
     
     # currently this is "per cell" - now to change to "per DM"
     # normalises the grid by the bin width, i.e. probability per bin, not probability density
@@ -310,6 +313,36 @@ def plot_grid(
         ddm = dmvals[1] - dmvals[0]
         carray /= ddm  # turns this into integer units for plotting
 
+        if bigplot:
+            ncx = 2
+            carrays = np.zeros([ncx, nz])
+            for i in np.arange(nz):
+                cdf = np.cumsum(zDMgrid[i, :])
+                cdf /= cdf[-1]
+
+                for j, c in enumerate([0.00000000000000000000000000000001, 0.99]):
+                    less = np.where(cdf < c)[0]
+
+                    if len(less) == 0:
+                        carrays[j, i] = 0.0
+                        dmc = 0.0
+                        il1 = 0
+                        il2 = 0
+                    else:
+                        il1 = less[-1]
+
+                        if il1 == ndm - 1:
+                            il1 = ndm - 2
+
+                        il2 = il1 + 1
+                        k1 = (cdf[il2] - c) / (cdf[il2] - cdf[il1])
+                        dmc = k1 * dmvals[il1] + (1.0 - k1) * dmvals[il2]
+                        carrays[j, i] = dmc
+
+            ddm = dmvals[1] - dmvals[0]
+            carrays /= ddm  # turns this into integer units for plotting
+
+
     iymax = np.where(dmvals > DMmax)[0]
     if len(iymax) > 0:
         dmvals = dmvals[: iymax[0]]
@@ -368,6 +401,27 @@ def plot_grid(
         im = plt.imshow(
             zDMgrid.T, cmap=cmap, origin="lower", interpolation="None", aspect=aspect, alpha=alpha
         )
+        """
+        #blank empty imshow
+        im = plt.imshow(
+            np.ones_like(zDMgrid.T), 
+            cmap=matplotlib.colors.ListedColormap(['white']), 
+            origin="lower", 
+            interpolation="None", 
+            aspect=aspect, 
+            alpha=alpha
+        )
+        # Add "90% CI" text in the top left
+        plt.text(
+            0.02, 0.98, "90% CI",
+            transform=plt.gca().transAxes,
+            fontsize=12,
+            verticalalignment='top',
+            horizontalalignment='left',
+            bbox=dict(boxstyle='round', facecolor='white', alpha=0.8)
+        )
+        """
+    # Do not add a colorbar in the current plot
     
     # plots "A"contours (i.e., over "Amplitudes"). Doing so for multiple grids
     # if necessary
@@ -385,7 +439,7 @@ def plot_grid(
         else:
             handles=[]
             for iA,Alevel in enumerate(Aconts):
-                    h,=plt.plot([-1e6,-2e6],[-1e6,-2e6],**l_cont_dicts[iA],label=str(1.-Alevel)+"%")
+                    h,=plt.plot([-1e6,-2e6],[-1e6,-2e6],**l_cont_dicts[iA],label=str(int((1.-Alevel)*100))+"%")
             handles.append(h)
         
         if othergrids is not None:
@@ -399,6 +453,17 @@ def plot_grid(
                     #h,=plt.plot([-1e6,-2e6],[-1e6,-2e6],linestyle=styles[i+1], marker=plt_dicts[i+1]['marker'], 
                     #    markeredgewidth=plt_dicts[i+1]['markeredgewidth'], color=cont_colours[i+1],label=othernames[i+1])
                     handles.append(h)
+                if it == 3:
+                    ax.text(
+                        0.98,
+                        0.02,
+                        othernames[i],
+                        transform=ax.transAxes,
+                        color="red",
+                        fontsize=11,
+                        ha="right",
+                        va="bottom",
+                    )
             if legend:
                 plt.legend(handles=handles,loc="lower right")
     
@@ -479,7 +544,7 @@ def plot_grid(
             j = int(nc - i - 1) 
             if inbetween == False:
                 plt.plot(np.arange(nz), carray[j, :], label=labels, color=cont_clrs[j],\
-                    linestyle=cont_styles[cstyle],linewidth=1.5, alpha=1)
+                    linestyle=cont_styles[cstyle],linewidth=2.15, alpha=1)
             
             
             if inbetween:
@@ -497,6 +562,13 @@ def plot_grid(
                     plt.fill_between(np.arange(nz), carray[j, :], carray[kt, :], color=concol[it], alpha=alpha, linestyle='dotted')
 
 
+        if bigplot:
+            contsty = ["--","-."]
+            conco = ['Blue', 'orange', 'g']
+            for a in np.arange(2):
+                j = int(2-a-1)
+                plt.plot(np.arange(nz), carrays[j, :],  color=conco[it],\
+                    linestyle=contsty[j], alpha=0.5)
 
 
         if legend:
@@ -588,7 +660,7 @@ def plot_grid(
             OK = np.where(FRBDMs > 0)[0]
             iDMs = FRBDMs / ddm
             iZ = FRBZs / dz
-            plt.plot(iZ[OK], iDMs[OK], 'bx',linestyle="",alpha=0.5)
+            plt.plot(iZ[OK], iDMs[OK], 'bx',linestyle="",alpha=0.99,markersize=13, markeredgewidth=2)
     if legend:
         legend = plt.legend(loc='lower right')
         # legend = plt.legend(loc='upper left', bbox_to_anchor=(0.0, -0.15), fontsize=12, markerscale=1, ncol=2)
@@ -668,10 +740,38 @@ def plot_grid(
             if colorbar:
                 cbar = plt.colorbar(im, fraction=0.046, shrink=1.2, aspect=15, pad=0.05)
                 cbar.set_label(label)
+                cbar.ax.tick_params(labelsize=10)
+                cbar.set_label(label, fontsize=11)
             plt.tight_layout()
 
     if title is not None:
-        plt.title(title)
+        plt.title(title, fontsize=15)
+
+
+    if mylegend:
+        #ax.text(0.98, 0.02, '16% - 84%\n50%', transform=ax.transAxes,
+        #    fontsize=10, verticalalignment='bottom', horizontalalignment='right',
+        #    bbox=dict(boxstyle='round', facecolor='white', alpha=0.8))
+        # Add legend-like lines
+        legend_elements = [#Line2D([0], [0], color='k', linewidth=2, linestyle=':',
+                      #label='16% - 84%'),
+                   #Line2D([0], [0], color='k', linewidth=2, linestyle='-',
+                     # label='50%'),
+                        Line2D([0], [0], marker='s', color='w', markerfacecolor='none', 
+                                     markeredgecolor='red', markersize=8, label='MeerTRAP'),
+                        Line2D([0], [0], marker='<', color='w', markerfacecolor='none',
+                                     markeredgecolor='blue', markersize=8, label='DSA-110'),
+                        Line2D([0], [0], marker='o', color='w', markerfacecolor='none',
+                                     markeredgecolor='0.3', markersize=8, label='ASKAP'),
+                      Line2D([0], [0], color='g', linewidth=4, linestyle='-', alpha=0.4,
+                        label='${\\rm DM_{host}} \propto (1+z)^3 $'),
+                        Line2D([0], [0], color='orange', linewidth=4, linestyle='-', alpha=0.4,
+                        label='${\\rm DM_{host}} \propto (1+z)^2$'),
+                        Line2D([0], [0], color='blue', linewidth=4, linestyle='-',  alpha=0.4,
+                        label='${\\rm DM_{host}} \propto (1+z)^0$')
+                        ]
+        ax.legend(handles=legend_elements, loc='lower right',  fontsize=10, ncol=2)
+
     
     # checks if we still need the legend
     if legend:
@@ -683,6 +783,7 @@ def plot_grid(
         plt.tight_layout()
         plt.savefig(name, dpi=300, bbox_inches='tight')
     if showplot:
+        plt.tight_layout()
         plt.show()
     
     plt.close()

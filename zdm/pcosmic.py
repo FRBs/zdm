@@ -272,16 +272,12 @@ def get_mean_DM(zeds: np.ndarray, state: parameters.State, Plot=False):
         dz = zeval[1]-zeval[0]
         plt.plot(zeds,DMbar,marker='+',label="wanted")
         plt.plot(zeval+dz,tempDMbar,linestyle=":",marker='x',label="eval")
-        plt.xlim(0,0.1)
-        plt.ylim(0,100)
+        plt.xlim(0,2.5)
+        plt.ylim(0,2700)
         plt.legend()
         plt.tight_layout()
         plt.show()
         
-        plt.xlim(4.9,5.)
-        plt.ylim(4900,5500)
-        plt.tight_layout()
-        plt.show()
         
         plt.close()
     

@@ -226,8 +226,8 @@ def calc_likelihoods_1D(grid,survey,doplot=False,norm=True,psnr=True,
     else: 
         rates=grid.rates 
         if survey.nozlist is not None:
-            DMobs=survey.DMEGs[survey.nozlist]
-            nozlist=survey.nozlist
+            noz=np.asarray(survey.nozlist); noz=noz[noz < survey.DMEGs.size]; DMobs=survey.DMEGs[noz]
+            nozlist = np.asarray(survey.nozlist); nnoz = min(survey.DMs.size, survey.DMEGs.size); nozlist = nozlist[(nozlist >= 0) & (nozlist < nnoz)]
         else:
             raise ValueError("No non-localised FRBs in this survey, cannot calculate 1D likelihoods")
     
@@ -256,6 +256,9 @@ def calc_likelihoods_1D(grid,survey,doplot=False,norm=True,psnr=True,
     ################ Calculation of p(DM) #################
     if grid.state.MW.sigmaDMG == 0.0 and grid.state.MW.sigmaHalo == 0.0:
         if np.any(DMobs < 0):
+            #print ("Negative DMobs with no uncertainty, cannot calculate likelihood")
+            #print (DMobs)
+            #lkasd
             raise ValueError("Negative DMobs with no uncertainty")
 
         # Linear interpolation between DMs
@@ -1264,6 +1267,7 @@ def calc_likelihoods_2D(grid,survey,doplot=False,norm=True,psnr=True,printit=Fal
         
         
         # keeps individual FRB values
+        #psnr[np.where(psnr == 0.)] = 1e-10 # prevents nans
         longlist["psnr"] = np.log10(psnr)
         
         # add to likelihood list

@@ -1,0 +1,127 @@
+
+when there are many more we can see if the evo of repeaters and non-repeaters is the same, or with galaxy type when we know many hosts
+
+
+
+
+
+Zhang2020 - similar nz=1 for SFR and old galaxies and repeating and one-offs
+the galaxies with high redshifts are much denser and the
+electron number densities at high redshifts are much higher
+
+errors between +0.9 and -0.7 for nz=1
+
+
+
+
+Kovacs2024 -- 
+https://arxiv.org/pdf/2407.16748
+median and width increases as a function of redshif
+The parameters of these functions change for different subsets of galaxies with different stellar mass,
+inclination, and FRB offset. These changes are due to an increasing ne with redshift, SFR, and stellar mass, 
+
+FRBs within 40 kpc from the center
+
+We find that the median of DMhost,rf and the wDM,rest both in-
+crease from z = 0 to z = 2 following a power law, by a factor
+of ∼4 and ∼2.5, respectively
+
+ne increases with redshift ---   Based on observations (e.g. Kaasinen et al. 2017), galaxies at
+higher redshift have higher star formation rates, subsequently
+higher electron densities, such as a factor of 5 greater at z = 1.5
+than at z = 0. 
+
+they find galaxies are bigger at high z !! 
+
+Based on optical spectroscopic observations, ne is correlated
+with the SFR of galaxies (Shimakawa et al. 2015 
+
+similar redshift evolution for quenched and star-forming galaxies. nz= 0.8 and 1.4 and the widths change a bit too. 
+also higher stellar mass is steeper a bit, but small differences... 
+
+
+
+
+
+
+
+ Kaasinen2017: they say that electron density increases due to SFR, and not becausse of redshift. but since the average SFR increases 
+with z, then ne also does. Our work indicates that the previously observed evolution in elec-
+tron density is related to the evolution of SFR rather than M∗.
+
+
+
+
+
+ Jaroszynski (2020): it seems they measure a steeper evo (may be cause of longer path integral compared to kovacs)
+
+
+
+
+Topping2025: 
+https://arxiv.org/pdf/2502.08712
+We present an analysis of deep JWST/NIRSpec spectra of star-forming galaxies at 𝑧 ≃ 1.4−10,
+observed as part of the AURORA survey. We infer median low-ionization electron densities
+of 268+45
+−49 cm−3, 350+140
+−76 cm−3, and 480+390
+−310 cm−3 at redshifts z= 2.3, 𝑧 = 3.2, and 𝑧 = 5.3,
+respectively, revealing an evolutionary trend following (1+ 𝑧)1.5±0.6. We identify weak positive
+correlations between electron density and star formation rate (SFR) as well as SFR surface
+density, but no significant trends with stellar mass or specific SFR.
+
+The first electron densities inferred for HII regions
+at high redshift indicated that star-forming regions at 𝑧 ≳ 1 are
+considerably more dense than their local counterparts (e.g., Erb
+et al. 2006; Hainline et al. 2009; Lehnert et al. 2009; Bian et al.
+2010; Shirazi et al. 2014). Building on these early results, statistical
+samples of star-forming galaxies at 𝑧 ≃ 1 − 3 were characterized,
+where typical low-ionization electron densities of 200 − 300 cm−3
+became well established (e.g., Steidel et al. 2014; Sanders et al.
+2016a; Kaasinen et al. 2017; Kashino et al. 2017; Harshan et al.
+2020; Davies et al. 2021; Berg et al. 2022).
+
+pick references from this one 
+
+The electron densities follow a monotonic trend of density increasing toward higher redshift, with the fastest evolution occurring
+between 𝑧 = 0 − 2, 
+
+
+ Previous efforts to explore the correlation between SFR and density have
+yielded conflicting results. Sanders et al. (2016a) similarly find no
+correlation between SFR and electron density (see also Shimakawa
+et al. 2015; Herrera-Camus et al. 2016; Kashino & Inoue 2019;
+Davies et al. 2021) for a sample of 62 galaxies at 𝑧 ∼ 2.3 from the
+MOSDEF survey that span a similar range of galaxy properties (e.g.,
+stellar mass, SFR) to the AURORA sample. In contrast, Isobe et al.
+(2023) and Shimakawa et al. (2015) find that the average density
+increases with increasing SFR. A common result from larger sam-
+ples is that densities are relatively insensitive to SFR at low SFR
+(0.1-10M⊙ /yr), and only increase above a sufficiently-high SFR
+threshold (e.g., Davies et al. 2021).
+
+
+
+
+
+Davies2021:
+best for z-0-2 
+https://ui.adsabs.harvard.edu/abs/2021ApJ...909...78D/exportcitation
+my calculations says that they find a power index of 1.5 
+
+Emission-line studies of strongly lensed galaxies at
+z ∼ 1.5–3 provided the first hints that high-z SFGs have
+significantly larger electron densities than local H II regions
+(e.g., Hainline et al. 2009; Bian et al. 2010; Rigby et al. 2011;
+Christensen et al. 2012; Wuyts et al. 2012a, 2012b; Bayliss
+et al. 2014). Subsequent spectroscopic surveys found that the
+typical ne in SFGs has decreased from ne ∼ 200–300 cm−3 at
+z ∼ 2–3 (e.g., Steidel et al. 2014; Shimakawa et al. 2015;
+Sanders et al. 2016) to ne ∼ 100–200 cm−3 at z ∼ 1.5 (e.g., Liu
+et al. 2008; Kaasinen et al. 2017; Kashino et al. 2017) and to
+ne ∼ 30 cm−3 at z ∼ 0 (e.g., Herrera-Camus et al. 2016;
+Kashino & Inoue 2019). However, the physical mechanism(s)
+responsible for driving this evolution are difficult to identify,
+and to date, no quantitative models have been proposed to
+explain the density evolution.
+

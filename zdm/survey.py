@@ -1000,7 +1000,7 @@ class Survey:
 
             for i, frb in self.frbs.iterrows():
                 if np.isnan(frb['Gb']):
-                    warnings.warn("FRB " + frb['TNS'] + " has no Gb value, using DMG cut of 50 instead", UserWarning)
+                    #warnings.warn("FRB " + frb['TNS'] + " has no Gb value, using DMG cut of 50 instead", UserWarning)
                     if frb['DMG'] < 50:
                         frbs.append(frb)
                     else:

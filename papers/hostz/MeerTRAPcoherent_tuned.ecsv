@@ -1,0 +1,32 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: TNS, datatype: string}
+# - {name: RA, datatype: string}
+# - {name: DEC, datatype: string}
+# - {name: BW, datatype: float64}
+# - {name: DM, datatype: float64}
+# - {name: DMG, datatype: float64}
+# - {name: FBAR, datatype: float64}
+# - {name: FRES, datatype: float64}
+# - {name: NREP, datatype: int64}
+# - {name: SNR, datatype: float64}
+# - {name: SNRTHRESH, datatype: float64}
+# - {name: THRESH, datatype: float64}
+# - {name: TRES, datatype: float64}
+# - {name: WIDTH, datatype: float64}
+# - {name: Z, datatype: float64}
+# meta: !!omap
+# - {survey_data: '{"observing": {"NORM_FRB": 1,"TOBS": 317.5},
+#                   "telescope": {"BEAM": "MeerTRAP_coherent_log",
+#                        "BTHRESH": 0.25,"NBEAMS": 1,"NBINS": 5,
+#                        "FRES":0.836,"THRESH":0.069,
+#                        "TRES": 0.30624, "FBAR":1284}}'}
+# schema: astropy-2.0
+TNS  RA  DEC  BW  DM  DMG  FBAR  FRES NREP  SNR SNRTHRESH THRESH TRES     WIDTH Z
+0  00:00:00 00:00:00 770 459 5.0 1284  0.836 1      150.  10  0.069 0.30624   0.1   0.3265
+1  00:00:00 00:00:00 770 427 5.0 1284  0.836  1   150.    10 0.069 0.30624     0.1   0.39
+2  00:00:00 00:00:00 770 590 5.0 1284  0.836  1  150.     10 0.069 0.30624    0.1   0.347
+3  00:00:00 00:00:00 770 974 5.0 1284  0.836  1  150.     10  0.069 0.30624  0.1   0.85
+4  00:00:00 00:00:00 770 2460 5.0 1284  0.836 1    150.   10   0.069 0.30624    0.1   2.15
+

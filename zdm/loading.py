@@ -27,7 +27,7 @@ import importlib.resources as resources
 from zdm import survey
 from zdm import parameters
 from zdm import cosmology as cos
-from zdm import misc_functions
+from zdm.zdm import misc_functions
 from zdm import figures
 
 from IPython import embed
