@@ -41,7 +41,7 @@ def main():
     # in case you wish to switch to another output directory
     
     # common features - zdm state, directoruy for surveys, dm and z range, etc
-    state = states.load_state("HoffmannRepeaters26Pn",scat="updated",rep=None)
+    state = states.load_state("HoffmannRepeaters26Prep",scat="updated",rep=None)
     sdir = resources.files('zdm').joinpath('../papers/CRACO/Surveys')
     opdir="TestSurveys/"
     nz=400

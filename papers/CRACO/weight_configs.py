@@ -15,17 +15,24 @@ import glob
 # value of assumed scaling with flux
 #global alpha=1.5
 
-def main():
+def main(alpha=1.5,key="bfactors"):
     """
     Loads in unique configs, and generates beamfiles for them,
     weighted by the time on sky
     
     Runs to add beamfactor with alpha=1.5, and beamfactora1 with alpha=1.5
+    Here, alpha is the slope of the logN-logS relation. Standard run
+    is alpha=1.5. However, we can re-run with alkpha=1.0
+    and add "a1bfactors"
     """
     
     config_files = glob.glob("Logs/configs_*.csv") 
-    key="a1bfactors"
-    alpha=1.0
+    #key="a1bfactors"
+    #alpha=1.0
+    # beam factors when alpha = 1.5
+    #key="bfactors"
+    #alpha=1.5
+    
     finalopdir = os.path.join(resources.files('zdm'), 'data/BeamData/')
     for configfile in config_files:
         
@@ -53,7 +60,7 @@ def gen_weighted_beams(indir,opdir,configfile,logfile,add=False,prefix="",alpha=
         opdir [string]: output directory
         configfile [string]: name of file containing configuration logs
         logfile [string]: name of file containing logs of all observations
-        add [bool]: if true, add weights to the log file
+        add [bool]: if true, add weights to the log file with "add" as the key
         prefix [string]: prefix to apply to output
     """
     configs = pd.read_csv(configfile)# np.loadtxt("configs.dat",dtype="str")
@@ -196,4 +203,6 @@ def add_beamfactors(configfile,logfile,key="bfactors"):
     df[key]=bfs
     
     df.to_csv(logfile,index=False)
+
 main()
+main(alpha=1.0,key="a1bfactors")

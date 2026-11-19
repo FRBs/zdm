@@ -755,8 +755,15 @@ def plot_cumulative(df,LOW,HIGH,frbs,ks=True,prefix=""):
     Lcteff = np.cumsum(teff[LOW]/3600)
     Hcteff = np.cumsum(teff[HIGH]/3600)
     
-    frbxs,frbys=mf.make_cum_dist(frbs["MJD_craco"])
-    frbys *= len(frbs["MJD_craco"])
+    Lfrbs = np.where(frbs["freq_celebi"] < 1000)
+    Hfrbs = np.where(frbs["freq_celebi"] > 1000)
+    
+    
+    Hfrbxs,Hfrbys=mf.make_cum_dist(frbs["MJD_craco"][Hfrbs])
+    Hfrbys *= len(frbs["MJD_craco"][Hfrbs])
+    
+    Lfrbxs,Lfrbys=mf.make_cum_dist(frbs["MJD_craco"][Lfrbs])
+    Lfrbys *= len(frbs["MJD_craco"][Lfrbs])
     
     if ks:
         from scipy.stats import kstest
@@ -780,7 +787,9 @@ def plot_cumulative(df,LOW,HIGH,frbs,ks=True,prefix=""):
     ax = plt.gca()
     # FRBs
     ax2 = ax.twinx()
-    ax2.plot(frbxs,frbys,linestyle="-.",color="black")
+    ax2.plot(frbxs,frbys,linestyle="-",color="black")
+    ax2.plot(Hfrbxs,Hfrbys,linestyle="--",color="black")
+    ax2.plot(Lfrbxs,Lfrbys,linestyle=":",color="black")
     ax2.set_ylabel("$N_{\\rm FRB}$")
     plt.ylim(0,frbys[-1])
     
@@ -813,7 +822,7 @@ def plot_cumulative(df,LOW,HIGH,frbs,ks=True,prefix=""):
     ax2 = ax.twinx()
     ax2.plot(frbxs,frbys)
     ax2.set_ylabel("$N_{\\rm FRB}$")
-    plt.ylim(0,18)
+    plt.ylim(0,np.max(frbys))
     
     plt.sca(ax)
     plt.ylim(0,ctraw.values[-1])

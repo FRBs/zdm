@@ -15,7 +15,9 @@ def main():
     
     #infile = "Logs/craco_13ms_survey_db.weight.altaz.csv"
     df = read_logfile(infile = infile)
-    
+    # true by default, set this just in case you don't want to
+    # over-write existing logs
+    overwrite = True 
     
     # adds statistical weighting factors
     # turn on if extra info is not yet generated
@@ -30,11 +32,11 @@ def main():
         
         subset = df.loc[df["itsamp"] == itsamp]
         
-        if not os.path.exists(logfile):
+        if overwrite or not os.path.exists(logfile):
             get_unique(subset,logfile)
         
         cffile="Logs/itsamp_"+str(itsamp)+".csv"
-        if not os.path.exists(cffile):
+        if overwrite or not os.path.exists(cffile):
             subset.to_csv(cffile,index=False)
     
     

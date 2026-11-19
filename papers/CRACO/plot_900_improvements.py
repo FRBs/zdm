@@ -43,7 +43,7 @@ def main():
     
     # approximate best-fit values from recent analysis
     # best-fit from Jordan et al
-    state = states.load_state("HoffmannRepeaters26Pn",scat="updated",rep=None)
+    state = states.load_state("HoffmannRepeaters26Prep",scat="updated",rep=None)
     
     if not os.path.exists(opdir):
         os.mkdir(opdir)

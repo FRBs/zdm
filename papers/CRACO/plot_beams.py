@@ -26,9 +26,11 @@ def main():
     
     # loads in data
     bdir1 = os.path.join(resources.files('zdm'), 'data','BeamData')
-    bdir2 = os.path.join(resources.files('zdm'), '../papers/CRACO','FinalBeams/')
+    bdir2 = os.path.join(resources.files('zdm'), 'data/BeamData/')
     bdir3 = os.path.join(resources.files('zdm'), '../papers/CRACO','PrimaryBeams/')
     hdir =  os.path.join(resources.files('zdm'), '../papers/CRACO','BeamHistograms/')
+    
+    
     
     #beams = ["CRACO_900","CRACO_1300","3ms_CRACO_900","3ms_CRACO_1300"]#,"ASKAP_892","ASKAP_1300"]
     
@@ -75,7 +77,7 @@ def main():
         #hfile=bdir+beam+"_hist.npy"
         hfile=bdir2+beam+".npy"
         
-        # nor all combinations of times and frequencies exist
+        # not all combinations of times and frequencies exist
         if not os.path.exists(hfile):
             print("File ",hfile," DNE, continuing...")
             continue
