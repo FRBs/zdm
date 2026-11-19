@@ -206,10 +206,27 @@ def main():
     p3 = fz*dz
     
     ####### p(z) from measured FRB host galaxy magnitude ########
-    mr = 29.1 
+    
+    # includes uncertainty
+    sigma_m = 0.25
+    Nsigma = 100
+    sigmas = np.linspace(-3,3,61)
+    probs = np.exp(-sigmas**2/2.)
+    expected_norm = (2. * np.pi)**-0.5 * (sigmas[1]-sigmas[0])
+    probs *= expected_norm
+    probs /= np.sum(probs) # so we don't go beyond +- 3
+    
+    mr = 29.6
+    sum_pz=0
+    for i,sigma in enumerate(sigmas):
+        temp_mr = mr+sigma*sigma_m
+        temp_pz = wrapper.get_pz_g_mr(temp_mr)
+        sum_pz += temp_pz*probs[i]
+    sum_pz /= (g.zvals[1]-g.zvals[0])
     pz = wrapper.get_pz_g_mr(mr)
     pz /= (g.zvals[1]-g.zvals[0])
-    plt.plot(g.zvals, pz, label="$P(z|m=29.1,{\\bf x}_{\\rm rad})$")
+    #plt.plot(g.zvals, pz, label="$P(z|m=29.6,{\\bf x}_{\\rm rad})$")
+    plt.plot(g.zvals, sum_pz, label="$P(z|m=29.6 \pm 0.25,{\\bf x}_{\\rm rad})$")
     
     print("\n\nCurve 4: p   min    max")
     intervals = calc_confidence_intervals(g.zvals, pz,pvalues)
@@ -218,6 +235,22 @@ def main():
     
     fz = np.interp(zbar,g.zvals,pz)
     p4 = fz*dz
+    
+    
+    ####### Alexa's photometric data ######
+    dat = np.loadtxt('FromAlexa/FRB20210912A_posterior_samples.txt')
+    
+    z=dat[:,0]
+    bins = np.linspace(0,5,51)
+    bcs = 0.5*(bins[:-1] + bins[1:])
+    h,b = np.histogram(z,bins=bins)
+    db = bins[1]-bins[0]
+    # normalise
+    h = h/(np.sum(h) * db)
+    plt.plot(bcs,h,label="$p(z|{\\rm SED})$",color="purple",marker="+")
+    
+    
+    
     
     plt.legend()
     plt.tight_layout()
