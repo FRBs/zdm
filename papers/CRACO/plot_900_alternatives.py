@@ -188,13 +188,13 @@ def do_comparison_plots(state,sdir,opdir,nz,zmax,ndm,dmmax):
     plt.sca(ax1)
     plt.legend()
     plt.tight_layout()
-    plt.savefig("Plots/CRACO900_dmcomparison.png")
+    plt.savefig("Plots/CRACO900_zcomparison.png")
     plt.close()
     
     plt.sca(ax2)
     plt.legend()
     plt.tight_layout()
-    plt.savefig("Plots/CRACO900_zcomparison.png")
+    plt.savefig("Plots/CRACO900_dmcomparison.png")
     plt.close()
     
 def plot_efficiencies(gs,ss):

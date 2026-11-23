@@ -49,7 +49,7 @@ def main():
         os.mkdir(opdir)
     prefix=""
     # main result
-    state = states.load_state("HoffmannRepeaters26Pn",scat="updated",rep=None) #latest
+    state = states.load_state("HoffmannRepeaters26Prep",scat="updated",rep=None) #latest
     tag="RepPn"
     
     # choose this one to estimate the effect when using old acattering and width
@@ -195,6 +195,8 @@ def main():
     sumE2=0.
     sumO1=0.
     sumO2=0.
+    print("############ RATES ################")
+    print("(copy expected numbers into table 2 in paper)")
     for i,name in enumerate(craconames):
         print("Expected number of FRBs for ",name," is ",NEXPcraco[i]/NORM_RATE*NORM_FRB,
                     " actually detected ",NOBScraco[i]," KSP is ",KSPcraco[i])

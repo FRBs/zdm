@@ -71,7 +71,9 @@ def add_columns(df,opfile):
     # observation time
     df["tobs"] = df["nsamples"] * df["tsamp"]
     
-    # total weight including all factors
+    # total weight for zdm - other factors go into
+    # e.g. effective beam, DM budget etc
+    # this is used to weight effective beamshapes etc
     df["w_tot"] = df["w_nant"] * df["w_goodfrac"] * df["w_bandwidth"]
     
     # total effective time (seconds)

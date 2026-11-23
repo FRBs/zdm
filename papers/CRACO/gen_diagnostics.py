@@ -35,18 +35,20 @@ def main():
         name = "{0:4.1f}".format(tsamp)+" ms"
         names.append(name)
     
-    
     frblog = "Logs/CRACO_FRB_zdm.derived.csv"
     frbs = pd.read_csv(frblog)
     
     for i,itsamp in enumerate(itsamps):
         prefix="itsamp_"+str(itsamp)
         logfile="Logs/"+prefix+".csv"
+        # standard case
         m,tempdf = print_metrics(logfile,prefix,frbs,alpha=1.5)
+        # does this for alpha = 1.0 now
         m2,df2 = print_metrics(logfile,prefix,frbs,alpha=1.0,bkey="a1bfactors")
         metrics.append(m)
         metrics2.append(m2)
         
+        # concatenates all dataframes to form one giant weighted df
         if i==0:
             df = tempdf
         else:
@@ -97,8 +99,10 @@ def main():
     prefix=""
     df=df.sort_values("sbid",ignore_index=True)
     
-    print_metrics(logfile,"all_",frbs,df=df)
+    df.to_csv("Logs/final_dataframe.csv",index=False)
     
+    m3,df3 = print_metrics(logfile,"all_",frbs,df=df)
+    print("Result of KS test for constant rate with time on all FRBs is ",m3["ks_stat"]," with p-value ",m3["ks_pval"])
     
     if os.path.exists("1300_nodm.npy"):
         nodm_1300 = np.load("1300_nodm.npy")
@@ -496,9 +500,11 @@ def print_metrics(logfile,prefix,frbs,alpha=1.5,bkey="bfactors",df=None):
         
         if len(matches) > 0:
             thesefrbs=frbs.iloc[matches]
-                
+            Hfrbs = frbs.iloc[Hmatches]
+            Lfrbs = frbs.iloc[Lmatches]
+            
             # produces plot of cumulative effective and normal time vs detected FRBs
-            ks_stat, ks_pval = plot_cumulative(df,LOW,HIGH,thesefrbs,ks=True,prefix=prefix)
+            ks_stat, ks_pval = plot_cumulative(df,LOW,HIGH,thesefrbs,Lfrbs,Hfrbs,ks=True,prefix=prefix)
             
             metrics["ks_stat"] = ks_stat
             metrics["ks_pval"] = ks_pval
@@ -516,7 +522,7 @@ def print_metrics(logfile,prefix,frbs,alpha=1.5,bkey="bfactors",df=None):
         metrics["HIGH"]["matches"] = Hmatches
         metrics["LOW"]["matches"] = Lmatches
         
-        # load_frbs (but why????)
+        # adds fbar line to frbs
         #match_values(df,frbs)
     
     return metrics,df
@@ -530,12 +536,14 @@ def match_values(df,frbs):
         frbs: pandas dataframe containing observed FRB info
     """
     scans = frbs["scan"]
+    fbars = np.zeros([len(frbs)])
     for i,scan in enumerate(scans):
         j = np.where(df["scan"] == scan)[0]
         fbar = df["fbar"][j].to_string(index=False, header=False)
         nchan = df["nchans"][j].to_string(index=False, header=False)
         print(i,fbar,nchan)
-    
+        fbars[i] = fbar
+    frbs["fbar"] = fbars
     
     
 def print_mean_values(df,LOW,HIGH,savename=None,alpha=1.5,bkey="bfactors"):
@@ -655,6 +663,7 @@ def print_mean_values(df,LOW,HIGH,savename=None,alpha=1.5,bkey="bfactors"):
     Lgf = np.sum(df['goodfrac'][LOW]*df["tobs"][LOW])/LTtot
     Hgf = np.sum(df['goodfrac'][HIGH]*df["tobs"][HIGH])/HTtot
     
+    # weight by oher scaling factors
     gf_eff = np.sum(df['goodfrac']**alpha *df["tobs"])/Ttot
     Lgf_eff = np.sum(df['goodfrac'][LOW]**alpha *df["tobs"][LOW])/LTtot
     Hgf_eff = np.sum(df['goodfrac'][HIGH]**alpha *df["tobs"][HIGH])/HTtot
@@ -704,15 +713,17 @@ def print_mean_values(df,LOW,HIGH,savename=None,alpha=1.5,bkey="bfactors"):
     ############### Total efficiency and effective observation time ###########
     
     # beamfactor * good fraction * bandwidth * Nant
-    df['eff'] = df['goodfrac']**alpha * (df['nchans']/NORM_BW)**(alpha/2.) * (df['bfactors']/BFNORM) * (df['nant']/NORM_NANT)**alpha
-    df['t_eff'] = df['tobs']*df['eff']
+    # this now over-writes t_eff
+    df['eff0'] = df['goodfrac']**alpha * (df['nchans']/NORM_BW)**(alpha/2.) * (df['bfactors']/BFNORM) * (df['nant']/NORM_NANT)**alpha
+    df['t_eff0'] = df['tobs']*df['eff0']
     
+    # for zdm, do not include beam factor
     df['zdmeff'] = df['goodfrac']**alpha * (df['nchans']/NORM_BW)**(alpha/2.) * (df['nant']/NORM_NANT)**alpha
     df['zdmt_eff'] = df['tobs']*df['zdmeff']
     
-    Teff = np.sum(df['t_eff'])
-    HTeff = np.sum(df['t_eff'][HIGH])
-    LTeff = np.sum(df['t_eff'][LOW])
+    Teff = np.sum(df['t_eff0'])
+    HTeff = np.sum(df['t_eff0'][HIGH])
+    LTeff = np.sum(df['t_eff0'][LOW])
     
     metrics["Teff"] = Teff
     metrics["LOW"]["Teff"] = LTeff
@@ -731,7 +742,7 @@ def print_mean_values(df,LOW,HIGH,savename=None,alpha=1.5,bkey="bfactors"):
         df.to_csv(savename,index=False)
     return metrics
 
-def plot_cumulative(df,LOW,HIGH,frbs,ks=True,prefix=""):
+def plot_cumulative(df,LOW,HIGH,frbs,Lfrbs,Hfrbs,ks=True,prefix=""):
     """
     Generates some cumulative plots
     
@@ -740,11 +751,13 @@ def plot_cumulative(df,LOW,HIGH,frbs,ks=True,prefix=""):
         LOW [list]: indices of data frame corresponding to 900 MHz sample
         HIGH [list]: indices of data frame corresponding to 1300 MHz sample
         frbs: pandas dataframe giving FRB info
+        Lfrbs: as abvoe, but for 900 MHz frbs only
+        Hfrbs: as above, but for 1300 MHz frbs only
         ks [bool]: if True, perform a ks test on the two distributions
                     for consistency
     """
     
-    teff = df["t_eff"] #units of effective seconds
+    teff = df["t_eff0"] #units of effective seconds. Includes bfactors
     
     ctraw = np.cumsum(df["tobs"]/3600)
     Lctraw = np.cumsum(df["tobs"][LOW]/3600)
@@ -755,15 +768,14 @@ def plot_cumulative(df,LOW,HIGH,frbs,ks=True,prefix=""):
     Lcteff = np.cumsum(teff[LOW]/3600)
     Hcteff = np.cumsum(teff[HIGH]/3600)
     
-    Lfrbs = np.where(frbs["freq_celebi"] < 1000)
-    Hfrbs = np.where(frbs["freq_celebi"] > 1000)
+    frbxs,frbys=mf.make_cum_dist(frbs["MJD_craco"])
+    frbys *= len(frbs["MJD_craco"])
     
+    Hfrbxs,Hfrbys=mf.make_cum_dist(Hfrbs["MJD_craco"])
+    Hfrbys *= len(Hfrbs["MJD_craco"])
     
-    Hfrbxs,Hfrbys=mf.make_cum_dist(frbs["MJD_craco"][Hfrbs])
-    Hfrbys *= len(frbs["MJD_craco"][Hfrbs])
-    
-    Lfrbxs,Lfrbys=mf.make_cum_dist(frbs["MJD_craco"][Lfrbs])
-    Lfrbys *= len(frbs["MJD_craco"][Lfrbs])
+    Lfrbxs,Lfrbys=mf.make_cum_dist(Lfrbs["MJD_craco"])
+    Lfrbys *= len(Lfrbs["MJD_craco"])
     
     if ks:
         from scipy.stats import kstest
@@ -788,8 +800,8 @@ def plot_cumulative(df,LOW,HIGH,frbs,ks=True,prefix=""):
     # FRBs
     ax2 = ax.twinx()
     ax2.plot(frbxs,frbys,linestyle="-",color="black")
-    ax2.plot(Hfrbxs,Hfrbys,linestyle="--",color="black")
-    ax2.plot(Lfrbxs,Lfrbys,linestyle=":",color="black")
+    ax2.plot(Lfrbxs,Lfrbys,linestyle="--",color="black")
+    ax2.plot(Hfrbxs,Hfrbys,linestyle=":",color="black")
     ax2.set_ylabel("$N_{\\rm FRB}$")
     plt.ylim(0,frbys[-1])
     
@@ -840,7 +852,7 @@ def plot_cumulative(df,LOW,HIGH,frbs,ks=True,prefix=""):
     
 def do_basic_plots(df,LOW,HIGH,prefix):
     """
-    Produces basic plots
+    Produces basic plots. None of this uses weighted time - it's all raw time.
     
     Args:
         df: pandas dataframe containing info

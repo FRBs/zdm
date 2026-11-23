@@ -51,6 +51,13 @@ Produces "Logs/configs_*.csv" "Logs/itsamp_*.csv", where
 * is 1,2,4,8,16,64 are the time durations, in units of 1.728ms,
 of CRACO integrations
 
+This also generates level 0 weights:
+    df["w_tot"] = df["w_nant"] * df["w_goodfrac"] * df["w_bandwidth"]
+    df["t_eff"] = df["tobs"] * df["w_tot"]
+based on number of antennas, good fraction, and bandwidth
+This is to correctly weight factors used directly in zdm simulations,
+i.e. beams, search DMs, etc.
+
 #2: sim_configs
 The routine loops over all previously identified configs (above), and generates
 CRACO beams for them. Note these beams do not care about integration time
@@ -95,7 +102,8 @@ Calculates total rates, and plots zDM curves, for various alternative configurat
 
 Or, create the ICS-like options, where FRBs have identical DM and width response to ICS observations.
 
-It also creates .npy files which save the width and dm efficiency info
+It also creates .npy files which save the width and dm efficiency info.
+These are written to disk, and read in by gen_diagnostics.
 
 These two plotting scripts may also contain old code for calculating different alternative
 setups and configurations.
