@@ -41,8 +41,8 @@ matplotlib.rc('font', **font)
 
 def main():
     
-    # p-values for confidence intervals
-    pvalues=np.array([0.001, 0.6827,0.90,0.9545,0.9973])
+    # p-values for confidence intervals. 0.001 gives median, i.e. best estmate
+    pvalues=np.array([0.001, 0.6827,0.90,0.9545,0.98,0.99,0.9973])
     
     # set op directory
     opdir="20210912A/"
@@ -101,18 +101,18 @@ def main():
     # 3: p(z) given m
     
     plt.figure()
-    plt.xlim(0,2)
+    plt.xlim(0,3)
     ymax=2.5
     plt.ylim(0,ymax)
     plt.xlabel("$z$")
     plt.ylabel("$P(z)$")
-    plt.xticks(np.linspace(0,2,5))
+    plt.xticks(np.linspace(0,3,7))
     
     ################## adds Bera et al prediction ##############
     zmin=1.31
     zmax=1.33
     plt.fill_between([zmin,zmax],[ymax,ymax],color="gray",alpha=0.3)
-    plt.text(1.25,1.8,"Bera et al.",rotation=90)
+    plt.text(1.22,1.8,"Bera et al.",rotation=90)
     
     
     ######## naive p(z) based on all FRBs #########
@@ -208,7 +208,7 @@ def main():
     ####### p(z) from measured FRB host galaxy magnitude ########
     
     # includes uncertainty
-    sigma_m = 0.25
+    sigma_m = 0.4
     Nsigma = 100
     sigmas = np.linspace(-3,3,61)
     probs = np.exp(-sigmas**2/2.)
@@ -225,11 +225,11 @@ def main():
     sum_pz /= (g.zvals[1]-g.zvals[0])
     pz = wrapper.get_pz_g_mr(mr)
     pz /= (g.zvals[1]-g.zvals[0])
-    #plt.plot(g.zvals, pz, label="$P(z|m=29.6,{\\bf x}_{\\rm rad})$")
-    plt.plot(g.zvals, sum_pz, label="$P(z|m=29.6 \pm 0.25,{\\bf x}_{\\rm rad})$")
+    plt.plot(g.zvals, sum_pz, label="$P(z|m=29.6 \pm 0.4,{\\bf x}_{\\rm rad})$")
+    #plt.plot(g.zvals, pz, label="$P(z|m=29.6,{\\bf x}_{\\rm rad})$",linestyle="--",color="black")
     
     print("\n\nCurve 4: p   min    max")
-    intervals = calc_confidence_intervals(g.zvals, pz,pvalues)
+    intervals = calc_confidence_intervals(g.zvals, sum_pz,pvalues)
     for i,p in enumerate(pvalues):
         print(p,intervals[i,0],intervals[i,1])
     
@@ -238,7 +238,7 @@ def main():
     
     
     ####### Alexa's photometric data ######
-    dat = np.loadtxt('FromAlexa/FRB20210912A_posterior_samples.txt')
+    dat = np.loadtxt('FromAlexa/FRB20210912A_posterior_samples_newphot_z3.txt')
     
     z=dat[:,0]
     bins = np.linspace(0,5,51)
@@ -247,14 +247,19 @@ def main():
     db = bins[1]-bins[0]
     # normalise
     h = h/(np.sum(h) * db)
-    plt.plot(bcs,h,label="$p(z|{\\rm SED})$",color="purple",marker="+")
+    #plt.plot(bcs,h,label="$p(z|{\\rm SED})$",color="purple",marker="+")
+    
+    weights = np.full([len(z)],1./len(z))/db
+    print("weights are ",weights,len(z))
+    plt.hist(dat[:,0],bins=bins,weights=weights,label="$P(z|{\\rm SED})$",color="purple",histtype='step')#facecolor='none',edgecolor="purple")
+    # order the redshifts
+    #ordered = np.sort(dat[:,0])
     
     
     
-    
-    plt.legend()
+    plt.legend(fontsize=11)
     plt.tight_layout()
-    plt.savefig(opdir+"pz_20210912A.png")
+    plt.savefig(opdir+"pz_20210912A.pdf")
     plt.close()
     
     
