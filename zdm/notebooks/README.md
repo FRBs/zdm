@@ -1,0 +1,97 @@
+# zdm tutorial notebooks
+
+A series of notebooks that teach `zdm`, from installation to fitting. Start at **00_start_here.ipynb**.
+
+Run order: follow the **core path** (00 to 03) once, then choose the **track** for what you want to do.
+
+| | Notebook | Topic | Needs |
+|---|---|---|---|
+| 00 | `00_start_here` | what `zdm` does, the three objects, installation check, map | |
+| 01 | `01_surveys_and_grids` | load, plot and modify a survey | 00 |
+| 02 | `02_the_state` | model parameters and what they do | 01 |
+| 03 | `03_likelihoods` | measure how well a model matches data | 01, 02 |
+| A1 | `A1_z_from_dm` | **use the model**: z from DM, DM given z | 01 |
+| A2 | `A2_forecasts` | forecast a new telescope; write your own survey file | 01, 02 |
+| A3 | `A3_simulations` | draw Monte Carlo FRBs from a grid | 01 |
+| B1 | `B1_parameter_scans` | **fit the model**: likelihood scans | 03 |
+| C1 | `C1_repeat_grid` | **repeaters**: the repeat grid | 01 |
+| D1 | `D1_grid_internals` | **under the hood**: arrays inside a Grid | 01 |
+| D2 | `D2_widths_and_scattering` | burst widths, scattering and their frequency dependence | 02 |
+| D3 | `D3_dm_pieces` | cosmic, host and Milky Way DM | 02 |
+| D4 | `D4_energetics` | luminosity functions and source evolution | 02 |
+| D5 | `D5_resolution` | resolution and convergence of the grid, beam and widths | 01, 02, 03 |
+| E1 | `E1_maximum_likelihood` | **background**: shape versus number | none |
+| E2 | `E2_gamma_function` | the incomplete-gamma energy distribution | E1 |
+| E3 | `E3_macquart_relation` | the Macquart relation, $H_0$ and baryons | 02 |
+| E4 | `E4_cosmic_dm_distribution` | the distribution of the cosmic DM | E3 |
+| F1 | `F1_path_basics` | **hosts**: PATH, finding an FRB's host | 01 |
+| F2 | `F2_zdm_priors` | **hosts**: priors on host magnitude from the DM | F1, A1 |
+| F3 | `F3_host_models` | **hosts**: the three host models, and image completeness | F2 |
+| F4 | `F4_pxopt_given_xrad` | **hosts**: the combined likelihood p(x_opt\|x_rad) | F3, 03 |
+| F5 | `F5_fitting_host_parameters` | **hosts**: a toy MCMC for host parameters (advanced) | F4, MCMC series |
+
+Planned: B2 MCMC runs, B3 MCMC results, C2 Repeater fits.
+
+## Extra requirements for track F
+
+Track F (hosts) needs the `astropath` and `FRB` packages (both installed with `zdm`'s dependencies) and the Loudas data file
+`zdm/data/optical/p_mr_distributions_dz0.01_z_in_0_2.0.h5`, which is **not** in the repository because `*.h5` is git-ignored (commit it with `git add -f`, or whitelist `zdm/data/optical/*.h5` in `.gitignore`).
+The patch `fix3_loudas_lowest_redshift.patch` is recommended: without it the Loudas model fails on grids whose first redshift is exactly 0.01 (for example `nz=250`); the F notebooks use the default resolution, which is not affected.
+
+## Patches the series needs
+
+The notebooks use two small additions to `zdm` that are not yet in `main`; apply them first (all four patches apply cleanly together to `main` at 299ad43):
+
+* `survey_list_surveys.patch`: adds `survey.list_surveys` (used by notebooks 00 and 01);
+* `add_states_cases.patch`: adds the module-level lists `states.cases`, `states.scats` and `states.reps` (used by notebooks 02 and 03), with a test.
+
+Two further patches fix regressions that the series works around (known issues 1 and 2 below): `fix1_minimise_const_only_bounds.patch` and `fix2_pn_double_counting.patch`.
+
+## Running and testing
+
+Open the notebooks in Jupyter. Each states its prerequisites and run time (the whole series takes about 18 minutes).
+`zdm/tests/test_tutorial_notebooks.py` checks that the notebooks are valid and that their links resolve (always), and executes them
+if `ZDM_TEST_NOTEBOOKS=1` is set. Executing needs `nbclient` and `ipykernel`.
+
+The notebooks are saved **with their outputs**, so readers can see what to expect. If you change the code, re-run and re-save them.
+
+## Conventions for authors
+
+* Open with a title, prerequisites (as links), run time, and what the reader will learn; close with pitfalls, exercises and a "Next" link.
+* Build grids at `nz=250, ndm=700` unless the notebook is about resolution; state that likelihoods are only comparable at one resolution.
+* `zdm` likelihoods and `lC`, `lEmax` and similar parameters are **base-10 logs**; say so wherever it matters.
+* Put the warning filters at the top of the first code cell, before importing `zdm`.
+* Check every claim in the text against the output it sits next to. Several early drafts described plots incorrectly.
+* Do not import from `docs/nb`; the series is independent of it.
+
+## Known issues found while writing the series (checked against `main` commit 299ad43, 2026-11-30, after PR #92)
+
+These are problems in `zdm` itself. The notebooks work around them and say so. Patches for the first two are in `patches/`.
+
+1. **`Pn=True` double-counts the rate constant** (regression from commit `77e0755`, 2026-05-12). `calc_likelihoods_1D/2D` switched from `grid.rates`
+   to `grid.get_rates()` (which includes `10**lC`), but the `Pn` block still multiplies by `10**lC` (by `Rc` for repeater grids), so the expected number is wrong by that factor
+   and the Poisson term is the -100 penalty. `MCMC.calc_log_posterior` is unaffected (it uses `Pn=False`). Patch: `fix2_pn_double_counting.patch`.
+2. **`minimise_const_only` fails for more than one survey** (regression from commit `4a46486`, 2026-05-13). That commit made `bounds` a list but left the older
+   `bounds=[bounds]`, giving a nested list that SciPy rejects (`ValueError: not enough values to unpack`). A single survey skips the minimiser, so the bug is hidden there.
+   Patch: `fix1_minimise_const_only_bounds.patch`.
+3. The `zdm_pzdm` console script and `bin/zdm_pzdm` import `zdm.scripts.pzdm`, which does not exist. `scripts/Plotting_zDM/pz_given_dm.py` and `pdm_given_z.py`
+   import modules or functions that no longer exist (`imp`, `zdm.MC_sample`, `figures.get_zdm_grid`).
+4. Documentation only: the `energetics` docstrings call `gamma` a differential index, but the code consistently uses a cumulative index (kept for now).
+5. `Grid.__init__` documents that grids share the `State`, but `misc_functions.initialise_grids` deep-copies it for every grid.
+6. `repeat_Grid.update` raises `NotImplementedError`.
+7. `survey.Survey.adjust_widths` refers to an undefined `DM` when `WCODE == 0`, so such surveys cannot be loaded.
+8. All `CHIME/CHIME_decbin_*_of_30.ecsv` files have an obsolete `WMETHOD` header key and cannot be loaded.
+9. `figures.plot_grid` raises `TypeError` for `FRBZs=[None]`; it saves `temp.pdf` by default (`save=True`) and closes the figure unless `showplot=True`.
+10. `luminosity_function = 3` fails (`energetics.vector_cum_gamma_linear` calls `embed()` after a failed interpolation and then uses an unset variable); `luminosity_function = 1` is wired to start a debugger in `Grid.init_luminosity_functions`.
+11. Importing `zdm.repeat_grid` (which `zdm.loading` does) changes the module-level spline settings of `zdm.energetics` from (-9, 6, 1500) to (-10, 6, 16000).
+12. The mean of the tabulated `p(DM_cosmic|z)` is 2.5 to 3% below `pcosmic.get_mean_DM` at z = 1 to 2, independent of grid resolution (cause not investigated).
+13. `survey_dict`/`State` `halo_method = 1` fails with `ValueError: assignment destination is read-only` under pandas 3 (arrays taken from the DataFrame are read-only; `survey.process_dmhalo` modifies them).
+14. `Wmethod = 1` gives width weights `s.wplist` summing to about 1.8 rather than at most 1 (not investigated), and the `"updated"` scattering preset needs several GiB for a 250 x 700 grid.
+15. `np.trapz` no longer exists in NumPy 2; avoid it in new code.
+
+Likelihood values depend on the grid resolution by design (the model is a probability per cell), so the notebooks only compare numbers at one resolution.
+Notebook D5 covers resolution and convergence for the grid, the beam and the width bins.
+16. `loudas_model.get_pmr_gz` raises `IndexError` when the first grid redshift equals the first tabulated redshift (0.01), e.g. `nz=250`; patch `fix3_loudas_lowest_redshift.patch`.
+17. The data file `p_mr_distributions_dz0.01_z_in_0_2.0.h5`, the default of `loudas_model`, is not tracked by git (`.gitignore` has `*.h5`).
+18. Several scripts in `zdm/scripts/Path/` are out of date: `path_interface.py` (`opt.host_model` no longer exists) and `estimate_path_priors.py` (`run_path` now returns a dictionary). The upstream `astropath` and `FRB` notebooks (`docs/nb`) also have failing cells (`FRB_example`, `P_U_x`, `FRB_Galaxies`, `FRB_Host_Associations`).
+19. `papers/CombinedPathzDM/MCMC/run_CRAFT_slurm.sh` refers to `Input/ics_path_mcmc_inputs.json`, which is not among the shipped input files (the shipped one is `path_mcmc_inputs.json`), and that file uses `pU_method = 1`, valid only for its synthetic catalogue.

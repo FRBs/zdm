@@ -19,6 +19,18 @@ from zdm import parameters
 import numpy as np
 from astropy.cosmology import Planck18
 
+# The parameter sets that load_state() can build, in rough chronological order.
+# These can be imported and printed, e.g. "for case in states.cases: print(case)".
+cases = ["JamesSFR22", "JamesH022", "BaptisaF24",
+         "HoffmannEmin25", "HoffmannHalo25", "HoffmannRepeaters26Pn",
+         "HoffmannRepeaters26Prep"]
+
+# The scattering prescriptions that can be chosen with load_state(..., scat=...)
+scats = ["orig", "CHIME", "updated"]
+
+# The four CHIME-repeater parameter sets that can be chosen with load_state(..., rep=...)
+reps = ["a", "b", "c", "d"]
+
 def load_state(case="HoffmannHalo25",scat=None,rep=None):
     """
     Routine to set state variables according to the methods used
@@ -34,10 +46,7 @@ def load_state(case="HoffmannHalo25",scat=None,rep=None):
     """
     
     #### primary fit params ####
-    cases=["JamesSFR22","JamesH022","BaptisaF24",\
-        "HoffmannEmin25","HoffmannHalo25","HoffmannRepeaters26Pn",\
-        "HoffmannRepeaters26Prep"]
-    
+    # (the list of allowed cases is the module-level variable "cases")
     if not case in cases:
         raise ValueError("Case ",case," Undefined, please choose from ",cases)
     
@@ -46,7 +55,7 @@ def load_state(case="HoffmannHalo25",scat=None,rep=None):
     vparams = set_fit_params(vparams,case)
     
     ###### scattering ######
-    scats=["orig","CHIME","updated"]
+    # (the allowed scattering options are the module-level variable "scats")
     if scat is not None:
         # just use the user-defined scattering version. Check if this exists!
         if not scat in scats:
@@ -77,8 +86,7 @@ def load_state(case="HoffmannHalo25",scat=None,rep=None):
     
     
     #### repetition ####
-    # four cases for CHIME repeaters paper
-    reps = ["a","b","c","d"]
+    # four cases for CHIME repeaters paper (the module-level variable "reps")
     if rep is not None:
         if not rep in reps:
             raise ValueError("repeaters ",rep," undefined, please choose from",reps)

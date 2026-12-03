@@ -1641,6 +1641,92 @@ def load_survey(survey_name:str, state:parameters.State,
                      survey_dict = survey_dict)
     return srvy
 
+def list_surveys(sdir:str=None, details:bool=False):
+    """List the survey definition files that are available to load.
+
+    Searches ``sdir`` (and any sub-directories, e.g. ``CHIME/``) for
+    ``.ecsv`` survey files. The names returned are exactly what should be
+    passed as ``survey_name`` to :func:`load_survey`, or in the
+    ``survey_names`` list of ``loading.surveys_and_grids``. These are paths
+    relative to ``sdir``, with the ``.ecsv`` extension removed.
+
+    Args:
+        sdir (str, optional): Directory to search. Defaults to the
+            ``zdm/data/Surveys`` directory shipped with the package.
+        details (bool, optional): If False (default), return only the names.
+            If True, read the header of each file and return a summary table.
+
+    Returns:
+        list of str: survey names, if ``details`` is False.
+        pandas.DataFrame: if ``details`` is True, one row per survey with columns
+
+            - name: the survey name, as above
+            - NFRB: number of FRBs listed in the file
+            - NLOC: number of those with a measured redshift
+            - NORM_FRB: number of FRBs that TOBS is normalised to
+            - TOBS: total observing time (days), or None if not set
+            - BEAM: name of the beam file, as set in the file header
+            - FBAR: mean observing frequency (MHz). Taken from the file header
+                if set there, otherwise from the mean of the FRB table's
+                FBAR column, otherwise the default (this mirrors the logic in
+                :meth:`Survey.process_survey_file`)
+            - NOTE: empty, unless the file's header could not be read (in which
+                case only name and NFRB are filled, and the survey will
+                not load)
+    """
+    if sdir is None:
+        sdir = resources.files('zdm').joinpath('data/Surveys')
+    sdir = str(sdir)
+
+    names = []
+    for root, dirs, files in os.walk(sdir):
+        for fname in files:
+            if fname.endswith('.ecsv'):
+                rel = os.path.relpath(os.path.join(root, fname), sdir)
+                names.append(rel[:-len('.ecsv')].replace(os.sep, '/'))
+    names.sort()
+
+    if not details:
+        return names
+
+    default_telescope = survey_data.Telescope()
+    rows = []
+    for name in names:
+        tbl = Table.read(os.path.join(sdir, name + '.ecsv'), format='ascii.ecsv')
+        try:
+            sdata = survey_data.SurveyData.from_jsonstr(tbl.meta['survey_data'])
+        except Exception as err:
+            # e.g. a file with an out-of-date header key. Report it, don't crash
+            rows.append({'name': name, 'NFRB': len(tbl),
+                         'NOTE': f'header cannot be read: {type(err).__name__}: {err}'})
+            continue
+
+        fbar = sdata.telescope.FBAR
+        if fbar == default_telescope.FBAR and 'FBAR' in tbl.columns and len(tbl) > 0:
+            fbar = float(np.mean(tbl['FBAR']))
+
+        # Z can be an object column with empty entries for unlocalised FRBs,
+        # so count the localised ones one at a time
+        nloc = 0
+        if 'Z' in tbl.columns:
+            for z in tbl['Z']:
+                try:
+                    if float(z) > 0:
+                        nloc += 1
+                except (TypeError, ValueError):
+                    pass
+
+        rows.append({'name': name,
+                     'NFRB': len(tbl),
+                     'NLOC': nloc,
+                     'NORM_FRB': sdata.observing.NORM_FRB,
+                     'TOBS': sdata.observing.TOBS,
+                     'BEAM': sdata.telescope.BEAM,
+                     'FBAR': fbar,
+                     'NOTE': ''})
+    columns = ['name', 'NFRB', 'NLOC', 'NORM_FRB', 'TOBS', 'BEAM', 'FBAR', 'NOTE']
+    return pandas.DataFrame(rows, columns=columns).convert_dtypes()
+
 def vet_frb_table(frb_tbl:pandas.DataFrame,
                   mandatory:bool=False,
                   fill:bool=False):

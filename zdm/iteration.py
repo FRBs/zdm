@@ -575,18 +575,16 @@ def calc_likelihoods_1D(grid,survey,doplot=False,norm=True,pdmz=True,psnr=True,
     if Pn and (survey.TOBS is not None):
         if grid_type==1:
             observed=survey.NORM_REPS
-            C = grid.Rc
             reps=True
         elif grid_type==2:
             observed=survey.NORM_SINGLES
-            C = grid.Rc
             reps=True
         else:
             observed=survey.NORM_FRB
-            C = 10**grid.state.FRBdemo.lC
             reps=False
+        # rates already includes the rate constant: get_rates() applies 10**lC, and
+        # get_exact_reps()/get_exact_singles() apply Rc. It must not be applied again here.
         expected=CalculateIntegral(rates,survey,reps)
-        expected *= C
 
         probN=Poisson_p(observed,expected)
         
@@ -1447,18 +1445,16 @@ def calc_likelihoods_2D(grid,survey,doplot=False,norm=True,pdmz=True,psnr=True,p
     if Pn and (survey.TOBS is not None):
         if grid_type == 1:
             observed=survey.NORM_REPS
-            C = grid.Rc
             reps=True
         elif grid_type == 2:
             observed=survey.NORM_SINGLES
-            C = grid.Rc
             reps=True
         else:
             observed=survey.NORM_FRB
-            C = 10**grid.state.FRBdemo.lC
             reps=False
+        # rates already includes the rate constant: get_rates() applies 10**lC, and
+        # get_exact_reps()/get_exact_singles() apply Rc. It must not be applied again here.
         expected=CalculateIntegral(rates,survey,reps)
-        expected *= C
         
         Pn=Poisson_p(observed,expected)
         if Pn==0:
@@ -2175,7 +2171,6 @@ def minimise_const_only(vparams:dict,grids:list,surveys:list,
         
         bounds=[(np.log10(themin),np.log10(themax))]
         startlog10C=np.log10(themean)
-        bounds=[bounds]
         t0=time.process_time()
         # If only 1 survey, the answer is trivial
         if len(surveys) == 1:
