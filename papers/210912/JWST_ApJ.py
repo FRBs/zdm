@@ -206,7 +206,6 @@ def main():
     p3 = fz*dz
     
     ####### p(z) from measured FRB host galaxy magnitude ########
-    
     # includes uncertainty
     sigma_m = 0.4
     Nsigma = 100
