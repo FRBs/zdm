@@ -69,6 +69,9 @@ def plot_grid(
     inbetween=False,
     mylegend = False,
     bigplot = False,
+    alevels = None,
+    other_alevels = None,
+    legend_loc = "upper left"
 ):
     """
     Very complicated routine for plotting 2D zdm grids 
@@ -122,6 +125,12 @@ def plot_grid(
             Used only if othergrids is not None. Must be length of othergrids +1.
         c_cmap (string): Name of colormap used to plot "Acont" contours
         cont_clrs (float, np.ndarray): list of colors in colourmap to use for contours
+        alevels (float, optional): list of levels at which to plot contours for
+                    the grids. Used only Aconts is set, and over-rides these values.
+        other_alevels (float, optional): list of levels at which to plot contours for
+                    other grids. Used only if othergrids is not None. Matches length of
+                    Aconts.
+        legend_loc (string): location keyword to pass to legend. Default: "upper left"
     """
     
     if H0 is None:
@@ -139,7 +148,7 @@ def plot_grid(
         plt_dicts = [{'color': clr, 'marker': 'o'} for clr in data_clrs]
     elif isinstance(plt_dicts, dict):
         plt_dicts = [plt_dicts]
-
+    
     if Aconts:
         linestyles = ['--', '-', ':', '-.']
         if c_cmap is None:
@@ -166,6 +175,13 @@ def plot_grid(
             del l_cont_dicts[i]['colors']
             l_cont_dicts[i]['linestyle'] = l_cont_dicts[i]['linestyles'][0]
             del l_cont_dicts[i]['linestyles']
+
+        # l_meerkat = {'color': cont_clrs[0], 'linestyle': "--"}
+        # l_inc = {'color': cont_clrs[1], 'linestyle': "-."}
+        # l_dsa = {'color': cont_clrs[2], 'linestyle': ":", 'marker': 'o', 'markeredgewidth': 1, 'markersize': 4}
+        # l_chime = {'color': cont_clrs[3], 'linestyle': "-"}#, 'markeredgewidth': 1, 'markersize': 4}
+        # l_askap = {'color': cont_clrs[4], 'linestyle': "--", 'marker': 'x', 'markeredgewidth': 1, 'markersize': 5}
+        # l_cont_dicts = [l_meerkat, l_inc, l_dsa, l_chime, l_askap]
 
     ##### imshow of grid #######
 
@@ -271,13 +287,14 @@ def plot_grid(
     # sets contours according to norm
     if Aconts:
         
-        alevels = get_alevels(zDMgrid,Aconts)
+        if alevels is None:
+            alevels = get_alevels(zDMgrid,Aconts)
         if norm == 1:
             alevels /= ddm
         elif norm == 2:
             alevels /= xnorm
         
-        if othergrids is not None:
+        if othergrids is not None and other_alevels is None:
             other_alevels=[]
             for grid in othergrids:
                 other_alevels.append(get_alevels(grid,Aconts))
@@ -434,17 +451,18 @@ def plot_grid(
         )
         cntrs=[cs]
         if othernames is not None:
+            # h,=plt.plot([-1e6,-2e6],[-1e6,-2e6],**l_cont_dicts[0],label=othernames[0])
             h,=plt.plot([-1e6,-2e6],[-1e6,-2e6],**l_cont_dicts[0],label=othernames[0])
             handles=[h]
         else:
             handles=[]
             for iA,Alevel in enumerate(Aconts):
-                    h,=plt.plot([-1e6,-2e6],[-1e6,-2e6],**l_cont_dicts[iA],label=str(int((1.-Alevel)*100))+"%")
+                    h,=plt.plot([-1e6,-2e6],[-1e6,-2e6],**l_cont_dicts[iA],label=f"{(1-Alevel)*100:.0f}%")
             handles.append(h)
         
         if othergrids is not None:
             for i,grid in enumerate(othergrids):
-                print("size of i in othergrids is ",i)
+                print("size of i in othergrids is ",i,"levels are ",other_alevels[i])
                 cntr = ax.contour(grid.T, levels=other_alevels[i], origin="lower",
                     **cont_dicts[i+1])
                 if othernames is not None:
@@ -513,7 +531,11 @@ def plot_grid(
             zstop = kDM * zvals[stop2] + (1.0 - kDM) * zvals[stop1]
             zstop /= zvals[1] - zvals[0]
             DM /= dmvals[1] - dmvals[0]
-            plt.plot([0, zstop], [DM, DM], color=plt_dicts[0]['color'], linestyle=":")
+            if plt_dicts is not None and "color" in plt_dicts[0]:
+                color = plt_dicts[0]['color']
+            else:
+                color = "black"
+            plt.plot([0, zstop], [DM, DM], color=color, linestyle=":")
 
     if DMlims is not None:
         for DMlim in DMlims:
@@ -595,12 +617,8 @@ def plot_grid(
 
         # idea is that 1 point is 1, hence...
         zeval = zvals / dz
-        #print (power_host)
-        #print (DM_cosmic[-1], meanHost[-1]/(1 + zvals[-1]), medianHost[-1]/(1 + zvals[-1]))
-        #print (ddm)
-        DMEG_mean = (DM_cosmic + meanHost/(1 + zvals)) / ddm
-        DMEG_median = (DM_cosmic + medianHost/(1 + zvals)) / ddm
-        #print (f"Macquart relation: mean={DMEG_mean[0]*ddm}, median={DMEG_median[0]*ddm} at z={zvals[-1]}")
+        DMEG_mean = (DM_cosmic + meanHost/(1.+zvals)) / ddm
+        DMEG_median = (DM_cosmic + medianHost/(1.+zvals)) / ddm
         plt.plot(
             zeval,
             DMEG_mean,

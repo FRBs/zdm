@@ -257,13 +257,12 @@ def get_mean_DM(zeds: np.ndarray, state: parameters.State, Plot=False):
     DMbar = tempDMbar[:-1:2]
     
     # performs a test to check if igm.average_DM has been fixed yet or not
-    if np.abs(DMbar[0]/DMbar[1] - 1./3.) > 1e-2:
-        print("DMbar is not scaling as expected! Central bins ",
+    if np.abs(DMbar[0]/DMbar[1] - 1./3.) > dz:
+        raise ValueError("DMbar is not scaling as expected! Central bins ",
                 zeds[0]," and ",zeds[1]," have respective DM of ",
                 DMbar[0]," and ",DMbar[1]," . Expected the second ",
                 "value to be ",DMbar[0]*3.," . Perhaps ",
                 igm.average_DM," has been fixed?",DMbar[0]/DMbar[1] - 1./3.)
-        exit()
     
     if Plot:
         plt.figure()
@@ -561,18 +560,20 @@ def get_dm_mask(dmvals, params, zvals=None, plot=False):
     The mask is designed for discrete convolution: p(DM_EG)[i] = sum_j p(DM_cosmic)[i-j] * mask[j]
     """
 
-    if len(params) != 3:
+    # CHANGED (2026-12-06, merge with main): accept 2 or 3 parameters. Callers from
+    # main still pass (log10mean, log10sigma); n_z then defaults to 0 (no evolution).
+    if len(params) not in (2, 3):
         raise ValueError(
             "Incorrect number of DM parameters!",
             params,
-            " (expected log10mean, log10sigma, n_z)",
+            " (expected log10mean, log10sigma[, n_z])",
         )
     
     # expect the params to be log10 of actual values for simplicity
     # this converts to natural log
     logmean = params[0] / 0.4342944619
     logsigma = params[1] / 0.4342944619
-    n_z = params[2]
+    n_z = params[2] if len(params) == 3 else 0.0
 
     ddm = dmvals[1] - dmvals[0]
 
