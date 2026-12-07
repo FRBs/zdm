@@ -134,3 +134,11 @@ check moves from 0 to 1.
   `MCMC_for_slices.py`, `DSA.ecsv`, `hostz.ipynb`, data files, and
   `papers/MeerTRAP/plot_z_comparison.py`. A backup is in `git stash list` as
   "pre-merge local edits ... 2026-12-06".
+
+### 6. Survey data adopted for the analysis (commit after `29975a3`)
+
+- `zdm/data/Surveys/DSA.ecsv`: `main`'s updated file (with the non-localised DSA FRBs)
+  **without FRB 20220319D** (z = 0.0112). This removal is now committed; before, it was
+  only a local edit. 58 FRBs.
+- `zdm/data/Surveys/MeerTRAPcoherent.ecsv`: `main`'s version (11 FRBs), already in the
+  merge commit `cae0d67`. No change needed.
