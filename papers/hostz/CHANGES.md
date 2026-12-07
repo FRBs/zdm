@@ -139,6 +139,7 @@ check moves from 0 to 1.
 
 - `zdm/data/Surveys/DSA.ecsv`: `main`'s updated file (with the non-localised DSA FRBs)
   **without FRB 20220319D** (z = 0.0112). This removal is now committed; before, it was
-  only a local edit. 58 FRBs.
+  only a local edit. 59 FRBs. The 47 → 59 comparison in section 4 already excluded
+  20220319D in both cases.
 - `zdm/data/Surveys/MeerTRAPcoherent.ecsv`: `main`'s version (11 FRBs), already in the
   merge commit `cae0d67`. No change needed.
