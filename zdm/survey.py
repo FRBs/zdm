@@ -843,7 +843,9 @@ class Survey:
             self.ignored_Zs = self.frbs["Z"].values[high_dm]
             self.ignored_Zlist = high_dm[self.ignored_Zs > 0]
             self.ignored_Zs = self.ignored_Zs[self.ignored_Zs > 0]
-            self.frbs["Z"].values[high_dm] = -1.0
+            # CHANGED (2026-12-06): use .loc - with pandas >= 3 (copy-on-write) .values is
+            # read-only and the old in-place assignment raised "assignment destination is read-only"
+            self.frbs.loc[self.frbs.index[high_dm], "Z"] = -1.0
             print("Ignoring redshifts with DMEG >", str(self.min_noz))
         else:
             self.ignored_Zs = []
