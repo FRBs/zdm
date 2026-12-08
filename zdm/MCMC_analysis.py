@@ -240,3 +240,189 @@ def std_rej(samples, burnin=0):
         good_samples.append(sample[:,good_walkers,:])
 
     return good_samples
+
+
+# Here are routines for storing and reading small copies of chains
+
+def find_stuck_walkers(log_prob, accepted=None, n_iterations=None, min_acceptance=0.5):
+    """
+    Finds walkers that have stopped sampling.
+
+    A walker is stuck if its log probability is exactly the same at every
+    step, or (if the acceptance counts are given) if its acceptance fraction
+    is less than min_acceptance times the median of all the walkers.
+    Always check your own chain: the stuck walkers differ from run to run.
+
+    Args:
+        log_prob (np.ndarray): log probabilities, shape (nsteps, nwalkers)
+        accepted (np.ndarray, optional): number of accepted proposals per walker
+        n_iterations (int, optional): number of steps those counts refer to.
+            Defaults to nsteps; give it if the counts come from a longer chain.
+        min_acceptance (float): fraction of the median acceptance below which
+            a walker is flagged
+
+    Returns:
+        list of int: the indices of the stuck walkers
+    """
+    log_prob = np.asarray(log_prob)
+    nsteps, nwalkers = log_prob.shape
+    stuck = {w for w in range(nwalkers) if np.all(log_prob[:, w] == log_prob[0, w])}
+    if accepted is not None:
+        fraction = np.asarray(accepted, dtype=float) / (nsteps if n_iterations is None else n_iterations)
+        threshold = min_acceptance * np.median(fraction)
+        stuck |= {w for w in range(nwalkers) if fraction[w] < threshold}
+    return sorted(stuck)
+
+
+def open_chain(filename):
+    """
+    Opens an emcee HDF5 chain, which may be gzip-compressed (a name ending in .gz).
+    A compressed file is decompressed to a temporary file first.
+
+    Args:
+        filename (str): the .h5 or .h5.gz file
+
+    Returns:
+        backend (emcee.backends.HDFBackend): the chain, opened read-only
+        info (dict): the HDF5 attributes stored in the file, if any. If it was
+            written by thin_chain, this includes "parameter_names" (list of str)
+            and the original walker and step numbers.
+    """
+    import gzip
+    import shutil
+    import tempfile
+
+    import emcee
+    import h5py
+
+    filename = str(filename)
+    if filename.endswith(".gz"):
+        with gzip.open(filename, "rb") as source, tempfile.NamedTemporaryFile(suffix=".h5", delete=False) as target:
+            shutil.copyfileobj(source, target)
+            filename = target.name
+    backend = emcee.backends.HDFBackend(filename, read_only=True)
+    with h5py.File(filename, "r") as f:
+        info = dict(f["mcmc"].attrs)
+    if "parameter_names" in info:
+        info["parameter_names"] = [name.decode() if isinstance(name, bytes) else str(name) for name in info["parameter_names"]]
+    return backend, info
+
+
+def thin_chain(infile, outfile, parameter_names=None, keep=None, ngood=10, nstuck=1,
+               max_steps=None, stride=1, dtype=np.float32, compress=True, note=None):
+    """
+    Writes a small, self-describing copy of an emcee chain, for tutorials,
+    tests or sharing. A full chain from MCMC_wrap.py can be tens of MB.
+
+    A subset of the walkers is kept: up to nstuck stuck walkers (found with
+    find_stuck_walkers, so that they can be used to show how to spot them), and
+    ngood well-behaved walkers chosen evenly through the rest. A subset of the
+    parameters and of the steps can be kept too. The result is still a normal
+    emcee file (read it with open_chain, or emcee.backends.HDFBackend), plus
+    attributes recording what was kept. Note that the "accepted" counts are
+    those of the ORIGINAL run, not of the kept steps.
+
+    Args:
+        infile (str): the chain to read (an emcee .h5 file)
+        outfile (str): the file to write. If the name ends in .gz the result is
+            also gzip-compressed. An existing file is overwritten.
+        parameter_names (list of str, optional): names of ALL the parameters in
+            the chain, in order. The file itself does not hold them (they are
+            the "parameter_order" of the input JSON files).
+        keep (list, optional): the parameters to keep, as names (needs
+            parameter_names) or as indices. Default: all of them.
+        ngood (int or None): number of well-behaved walkers to keep. None keeps all.
+        nstuck (int): number of stuck walkers to keep (0 for none)
+        max_steps (int, optional): keep only the first max_steps steps
+        stride (int): keep every stride-th step
+        dtype: numerical type of the kept values (float32 halves the size)
+        compress (bool): use HDF5 gzip compression inside the file
+        note (str, optional): free text to store in the file
+
+    Returns:
+        dict: "walkers" (original indices kept), "stuck" (all stuck walkers in
+        the original chain), "parameters" (the names or indices kept), "nsteps",
+        and the file sizes in bytes ("size_in", "size_out").
+    """
+    import gzip
+    import os
+    import shutil
+    import tempfile
+
+    import emcee
+    import h5py
+
+    backend = emcee.backends.HDFBackend(str(infile), read_only=True)
+    chain, log_prob, accepted = backend.get_chain(), backend.get_log_prob(), backend.accepted
+    nsteps, nwalkers, ndim = chain.shape
+
+    if parameter_names is not None and len(parameter_names) != ndim:
+        raise ValueError(f"the chain has {ndim} parameters but {len(parameter_names)} names were given")
+    if keep is None:
+        indices = list(range(ndim))
+    else:
+        indices = []
+        for item in keep:
+            if isinstance(item, str):
+                if parameter_names is None:
+                    raise ValueError("parameter_names must be given to keep parameters by name")
+                if item not in parameter_names:
+                    raise ValueError(f"unknown parameter {item!r}; the names are {list(parameter_names)}")
+                indices.append(list(parameter_names).index(item))
+            else:
+                if not 0 <= int(item) < ndim:
+                    raise ValueError(f"parameter index {item} is out of range for {ndim} parameters")
+                indices.append(int(item))
+    kept_names = [parameter_names[i] for i in indices] if parameter_names is not None else None
+
+    stuck = find_stuck_walkers(log_prob, accepted, n_iterations=backend.iteration)
+    good = [w for w in range(nwalkers) if w not in stuck]
+    if ngood is None or ngood >= len(good):
+        chosen = good
+    elif ngood <= 0:
+        chosen = []
+    else:
+        chosen = [good[i] for i in np.linspace(0, len(good) - 1, ngood).round().astype(int)]
+    walkers = stuck[:max(nstuck, 0)] + chosen
+    if not walkers:
+        raise ValueError("no walkers selected")
+    steps = np.arange(nsteps)[:max_steps][::stride]
+
+    subset = chain[steps][:, walkers][:, :, indices].astype(dtype)
+    subset_logp = log_prob[steps][:, walkers].astype(dtype)
+
+    writing_gz = str(outfile).endswith(".gz")
+    work_dir = tempfile.mkdtemp() if writing_gz else None
+    h5_path = os.path.join(work_dir, "chain.h5") if writing_gz else str(outfile)
+    if os.path.exists(h5_path):
+        os.remove(h5_path)
+    try:
+        out = emcee.backends.HDFBackend(h5_path, dtype=dtype, compression="gzip" if compress else None,
+                                        compression_opts=9 if compress else None)
+        out.reset(len(walkers), len(indices))
+        out.grow(len(steps), None)
+        with h5py.File(h5_path, "a") as f:
+            g = f["mcmc"]
+            g["chain"][...] = subset
+            g["log_prob"][...] = subset_logp
+            g["accepted"][...] = accepted[walkers]
+            g.attrs["iteration"] = len(steps)
+            if kept_names is not None:
+                g.attrs["parameter_names"] = np.array(kept_names, dtype="S")
+            g.attrs["original_walkers"] = np.array(walkers)
+            g.attrs["original_steps"] = steps
+            g.attrs["original_total_steps"] = nsteps
+            g.attrs["original_nwalkers"] = nwalkers
+            g.attrs["original_nparameters"] = ndim
+            g.attrs["original_file"] = os.path.basename(str(infile))
+            g.attrs["note"] = note or ("thinned copy of a chain; 'accepted' counts are those of the full original run, "
+                                       "not of the kept steps")
+        if writing_gz:
+            with open(h5_path, "rb") as source, gzip.open(str(outfile), "wb", compresslevel=9) as target:
+                shutil.copyfileobj(source, target)
+    finally:
+        if work_dir is not None:
+            shutil.rmtree(work_dir, ignore_errors=True)
+
+    return {"walkers": walkers, "stuck": stuck, "parameters": kept_names if kept_names is not None else indices,
+            "nsteps": len(steps), "size_in": os.path.getsize(str(infile)), "size_out": os.path.getsize(str(outfile))}

@@ -52,6 +52,8 @@ The notebooks use two small additions to `zdm` that are not yet in `main`; apply
 * `survey_list_surveys.patch`: adds `survey.list_surveys` (used by notebooks 00 and 01);
 * `add_states_cases.patch`: adds the module-level lists `states.cases`, `states.scats` and `states.reps` (used by notebooks 02 and 03), with a test.
 
+Optional: `add_thin_chain.patch` adds `find_stuck_walkers`, `thin_chain` and `open_chain` to `zdm/MCMC_analysis.py` (with tests). `thin_chain` writes small, self-describing copies of a chain like `example.h5.gz`; B3 mentions it but does not need it.
+
 Two further patches fix regressions that the series works around (known issues 1 and 2 below): `fix1_minimise_const_only_bounds.patch` and `fix2_pn_double_counting.patch`.
 
 ## Running and testing
