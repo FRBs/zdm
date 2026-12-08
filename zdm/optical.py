@@ -333,7 +333,7 @@ class loudas_model:
         
         # gets interpolation coefficients
         lz = np.log10(z)
-        if lz < self.logzbins[0]:
+        if lz <= self.logzbins[0]:
             # sets values equal to that of smallest bin, to avoid interpolation
             i1=0
             i2=1
