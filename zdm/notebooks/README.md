@@ -16,6 +16,7 @@ Run order: follow the **core path** (00 to 03) once, then choose the **track** f
 | B1 | `B1_parameter_scans` | **fit the model**: likelihood scans | 03 |
 | C1 | `C1_repeat_grid` | **repeaters**: the repeat grid | 01 |
 | D1 | `D1_grid_internals` | **under the hood**: arrays inside a Grid | 01 |
+| C2 | `C2_repeater_fits` | **repeaters**: the CHIME likelihood and the repeater parameters (advanced) | C1, 03, B2 |
 | D2 | `D2_widths_and_scattering` | burst widths, scattering and their frequency dependence | 02 |
 | D3 | `D3_dm_pieces` | cosmic, host and Milky Way DM | 02 |
 | D4 | `D4_energetics` | luminosity functions and source evolution | 02 |
@@ -32,11 +33,11 @@ Run order: follow the **core path** (00 to 03) once, then choose the **track** f
 | F4 | `F4_pxopt_given_xrad` | **hosts**: the combined likelihood p(x_opt\|x_rad) | F3, 03 |
 | F5 | `F5_fitting_host_parameters` | **hosts**: a toy MCMC for host parameters (advanced) | F4, MCMC series |
 
-Planned: C2 Repeater fits, and an **advanced numerics** track (G): G1 Energetics numerics, G2 Beam numerics, G3 Source-evolution numerics, G4 Width and scattering numerics, G5 Repeater numerics, G6 The DM grid numerics, G7 Profiling a zDM step.
+Planned: an **advanced numerics** track (G): G1 Energetics numerics, G2 Beam numerics, G3 Source-evolution numerics, G4 Width and scattering numerics, G5 Repeater numerics, G6 The DM grid numerics, G7 Profiling a zDM step.
 
 ## Extra requirements for B3
 
-B3 reads a real MCMC output, `f1.5_Bridget_mcmc_v1_output_W40.h5` (about 20 MB; not in the repository, and `*.h5` is git-ignored), which it looks for in `papers/CombinedPathzDM/MCMC/Output/` or the current directory. It was written by `papers/CombinedPathzDM/MCMC/run_Bridget_MC_slurm_v1.sh` and needs the two JSON inputs in `papers/CombinedPathzDM/MCMC/Input/`.
+B3 reads `zdm/data/MCMC/example.h5.gz` (about 90 KB), a deliberately small copy of a real chain: 11 of the 40 walkers (one of the two stuck ones), 3 of the 11 parameters (`gamma`, `sfr_n`, `alpha`) and the first 1,500 of the 2,400 steps, in single precision. It was cut from `f1.5_Bridget_mcmc_v1_output_W40.h5`, written by `papers/CombinedPathzDM/MCMC/run_Bridget_MC_slurm_v1.sh`. The notebook decompresses it to a temporary file. The `.gz` extension means `.gitignore`'s `*.h5` rule does not apply, so no `git add -f` is needed.
 
 ## Extra requirements for track F
 
@@ -55,7 +56,7 @@ Two further patches fix regressions that the series works around (known issues 1
 
 ## Running and testing
 
-Open the notebooks in Jupyter. Each states its prerequisites and run time (the whole series takes about 25 minutes).
+Open the notebooks in Jupyter. Each states its prerequisites and run time (the whole series takes about 30 minutes).
 `zdm/tests/test_tutorial_notebooks.py` checks that the notebooks are valid and that their links resolve (always), and executes them
 if `ZDM_TEST_NOTEBOOKS=1` is set. Executing needs `nbclient` and `ipykernel`.
 
@@ -104,4 +105,5 @@ Notebook D5 covers resolution and convergence for the grid, the beam and the wid
 20. In the committed MCMC scripts the analysis hard-codes the stuck walkers (`badlist = [11, 39]` in `visualise_Bridget_MC.py`). In the chain this refers to two walkers whose log posterior is exactly 0 at every step; the cause (a likelihood that never evaluated?) has not been investigated.
 21. `run_Bridget_MC_slurm_v1.sh` repeats its command six times (600 steps) but the stored chain it is said to have produced has 2,400 steps, and `BridgetMC/Surveys/short_fake_CRACO_900.ecsv`, the survey it fits, is not in the repository.
 22. Every MCMC step rebuilds the incomplete-gamma spline (`init_igamma_splines`, `NSpline` = 16000 after `import zdm.loading`) and the width convolution (`WNInternalBins` = 10000): together they dominate the cost of a step and do not depend on the grid size. See B2.
-23. `average_grids.py` says example MCMC outputs are in `zdm/data/MCMC/`, but that directory holds only parameter files.
+23. `average_grids.py` says example MCMC outputs are in `zdm/data/MCMC/`; until `example.h5.gz` (used by B3) was added that directory held only parameter files.
+24. `repeat_Grid.calc_expected_repeat_bursts` divides by `Rgamma + 2`, so `Rgamma = -2.0` exactly raises `ZeroDivisionError` (the integral over the repeater rate distribution becomes logarithmic there and is not special-cased).
