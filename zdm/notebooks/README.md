@@ -42,19 +42,19 @@ B3 reads `zdm/data/MCMC/example.h5.gz` (about 90 KB), a deliberately small copy 
 ## Extra requirements for track F
 
 Track F (hosts) needs the `astropath` and `FRB` packages (both installed with `zdm`'s dependencies) and the Loudas data file
-`zdm/data/optical/p_mr_distributions_dz0.01_z_in_0_2.0.h5`, which is **not** in the repository because `*.h5` is git-ignored (commit it with `git add -f`, or whitelist `zdm/data/optical/*.h5` in `.gitignore`).
-The patch `fix3_loudas_lowest_redshift.patch` is recommended: without it the Loudas model fails on grids whose first redshift is exactly 0.01 (for example `nz=250`); the F notebooks use the default resolution, which is not affected.
+`zdm/data/optical/p_mr_distributions_dz0.01_z_in_0_2.0.h5`. On `main` this file is not tracked, because `*.h5` is git-ignored; on the `tutorials` branch it has been force-added (`git add -f`) to the lowercase `optical` directory that the code reads.
+The patch `fix3_loudas_lowest_redshift.patch` (applied on the `tutorials` branch) is needed on `main`: without it the Loudas model fails on grids whose first redshift is exactly 0.01 (for example `nz=250`); the F notebooks use the default resolution, which is not affected.
 
 ## Patches the series needs
 
-The notebooks use two small additions to `zdm` that are not yet in `main`; apply them first (all four patches apply cleanly together to `main` at 299ad43):
+The notebooks use two small additions to `zdm` that are not yet in `main`. **On the `tutorials` branch all of the patches listed here are already applied** (apart from the optional one); on `main`, apply them first (they apply cleanly together to `main` at 299ad43):
 
 * `survey_list_surveys.patch`: adds `survey.list_surveys` (used by notebooks 00 and 01);
 * `add_states_cases.patch`: adds the module-level lists `states.cases`, `states.scats` and `states.reps` (used by notebooks 02 and 03), with a test.
 
 Optional: `add_thin_chain.patch` adds `find_stuck_walkers`, `thin_chain` and `open_chain` to `zdm/MCMC_analysis.py` (with tests). `thin_chain` writes small, self-describing copies of a chain like `example.h5.gz`; B3 mentions it but does not need it.
 
-Two further patches fix regressions that the series works around (known issues 1 and 2 below): `fix1_minimise_const_only_bounds.patch` and `fix2_pn_double_counting.patch`.
+Four further patches fix bugs that the series works around (known issues 1, 2, 16 and 25 below): `fix1_minimise_const_only_bounds.patch`, `fix2_pn_double_counting.patch`, `fix3_loudas_lowest_redshift.patch` and `fix4_mcmc_wrap_float_args.patch`. The tests that go with them are in `zdm/tests/`.
 
 ## Running and testing
 
@@ -77,10 +77,10 @@ The notebooks are saved **with their outputs**, so readers can see what to expec
 
 These are problems in `zdm` itself. The notebooks work around them and say so. Patches for the first two are in `patches/`.
 
-1. **`Pn=True` double-counts the rate constant** (regression from commit `77e0755`, 2026-05-12). `calc_likelihoods_1D/2D` switched from `grid.rates`
+1. **`Pn=True` double-counts the rate constant** (regression from commit `77e0755`, 2026-05-12). `calc_likelihoods_1D/2D` switched from `grid.rates` *Fixed on the `tutorials` branch (`fix2_pn_double_counting.patch`).*
    to `grid.get_rates()` (which includes `10**lC`), but the `Pn` block still multiplies by `10**lC` (by `Rc` for repeater grids), so the expected number is wrong by that factor
    and the Poisson term is the -100 penalty. `MCMC.calc_log_posterior` is unaffected (it uses `Pn=False`). Patch: `fix2_pn_double_counting.patch`.
-2. **`minimise_const_only` fails for more than one survey** (regression from commit `4a46486`, 2026-05-13). That commit made `bounds` a list but left the older
+2. **`minimise_const_only` fails for more than one survey** (regression from commit `4a46486`, 2026-05-13). That commit made `bounds` a list but left the older *Fixed on the `tutorials` branch (`fix1_minimise_const_only_bounds.patch`).*
    `bounds=[bounds]`, giving a nested list that SciPy rejects (`ValueError: not enough values to unpack`). A single survey skips the minimiser, so the bug is hidden there.
    Patch: `fix1_minimise_const_only_bounds.patch`.
 3. The `zdm_pzdm` console script and `bin/zdm_pzdm` import `zdm.scripts.pzdm`, which does not exist. `scripts/Plotting_zDM/pz_given_dm.py` and `pdm_given_z.py`
@@ -100,8 +100,8 @@ These are problems in `zdm` itself. The notebooks work around them and say so. P
 
 Likelihood values depend on the grid resolution by design (the model is a probability per cell), so the notebooks only compare numbers at one resolution.
 Notebook D5 covers resolution and convergence for the grid, the beam and the width bins.
-16. `loudas_model.get_pmr_gz` raises `IndexError` when the first grid redshift equals the first tabulated redshift (0.01), e.g. `nz=250`; patch `fix3_loudas_lowest_redshift.patch`.
-17. The data file `p_mr_distributions_dz0.01_z_in_0_2.0.h5`, the default of `loudas_model`, is not tracked by git (`.gitignore` has `*.h5`).
+16. `loudas_model.get_pmr_gz` raises `IndexError` when the first grid redshift equals the first tabulated redshift (0.01), e.g. `nz=250`; patch `fix3_loudas_lowest_redshift.patch`. *Fixed on the `tutorials` branch.*
+17. The data file `p_mr_distributions_dz0.01_z_in_0_2.0.h5`, the default of `loudas_model`, is not tracked on `main` (`.gitignore` has `*.h5`). *On the `tutorials` branch it is tracked (force-added) in `zdm/data/optical/`, the lowercase directory the code reads; `main` also has a separate `zdm/data/Optical/` that differs only by case.*
 18. Several scripts in `zdm/scripts/Path/` are out of date: `path_interface.py` (`opt.host_model` no longer exists) and `estimate_path_priors.py` (`run_path` now returns a dictionary). The upstream `astropath` and `FRB` notebooks (`docs/nb`) also have failing cells (`FRB_example`, `P_U_x`, `FRB_Galaxies`, `FRB_Host_Associations`).
 19. `papers/CombinedPathzDM/MCMC/run_CRAFT_slurm.sh` refers to `Input/ics_path_mcmc_inputs.json`, which is not among the shipped input files (the shipped one is `path_mcmc_inputs.json`), and that file uses `pU_method = 1`, valid only for its synthetic catalogue.
 20. In the committed MCMC scripts the analysis hard-codes the stuck walkers (`badlist = [11, 39]` in `visualise_Bridget_MC.py`). In the chain this refers to two walkers whose log posterior is exactly 0 at every step; the cause (a likelihood that never evaluated?) has not been investigated.
@@ -109,3 +109,9 @@ Notebook D5 covers resolution and convergence for the grid, the beam and the wid
 22. Every MCMC step rebuilds the incomplete-gamma spline (`init_igamma_splines`, `NSpline` = 16000 after `import zdm.loading`) and the width convolution (`WNInternalBins` = 10000): together they dominate the cost of a step and do not depend on the grid size. See B2.
 23. `average_grids.py` says example MCMC outputs are in `zdm/data/MCMC/`; until `example.h5.gz` (used by B3) was added that directory held only parameter files.
 24. `repeat_Grid.calc_expected_repeat_bursts` divides by `Rgamma + 2`, so `Rgamma = -2.0` exactly raises `ZeroDivisionError` (the integral over the repeater rate distribution becomes logarithmic there and is not special-cased).
+
+## Series notes
+
+How the series was built is recorded in `series_handoff.md`: the plan and the decisions taken, what each notebook covers, the numerical results checked while writing it, and the problems found in the code along the way (the known issues above are a summary of those). It is a working log rather than documentation. At the moment it sits next to this file, and it is due to move to `claude_prompts/`, where the project keeps its logs of work done with Claude; look there if it is no longer here.
+
+25. `MCMC_wrap.py` parsed `--zmax` and `--dmmax` as integers, so decimal values were rejected. *Fixed on the `tutorials` branch (`fix4_mcmc_wrap_float_args.patch`).*
