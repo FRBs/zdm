@@ -24,13 +24,19 @@ Run order: follow the **core path** (00 to 03) once, then choose the **track** f
 | E2 | `E2_gamma_function` | the incomplete-gamma energy distribution | E1 |
 | E3 | `E3_macquart_relation` | the Macquart relation, $H_0$ and baryons | 02 |
 | E4 | `E4_cosmic_dm_distribution` | the distribution of the cosmic DM | E3 |
+| B2 | `B2_mcmc_runs` | **fit the model**: launching an MCMC, the cost of a step, a toy chain | B1 |
+| B3 | `B3_mcmc_results` | **fit the model**: checking and reading a chain (needs a chain file, see below) | B2 |
 | F1 | `F1_path_basics` | **hosts**: PATH, finding an FRB's host | 01 |
 | F2 | `F2_zdm_priors` | **hosts**: priors on host magnitude from the DM | F1, A1 |
 | F3 | `F3_host_models` | **hosts**: the three host models, and image completeness | F2 |
 | F4 | `F4_pxopt_given_xrad` | **hosts**: the combined likelihood p(x_opt\|x_rad) | F3, 03 |
 | F5 | `F5_fitting_host_parameters` | **hosts**: a toy MCMC for host parameters (advanced) | F4, MCMC series |
 
-Planned: B2 MCMC runs, B3 MCMC results, C2 Repeater fits.
+Planned: C2 Repeater fits, and an **advanced numerics** track (G): G1 Energetics numerics, G2 Beam numerics, G3 Source-evolution numerics, G4 Width and scattering numerics, G5 Repeater numerics, G6 The DM grid numerics, G7 Profiling a zDM step.
+
+## Extra requirements for B3
+
+B3 reads a real MCMC output, `f1.5_Bridget_mcmc_v1_output_W40.h5` (about 20 MB; not in the repository, and `*.h5` is git-ignored), which it looks for in `papers/CombinedPathzDM/MCMC/Output/` or the current directory. It was written by `papers/CombinedPathzDM/MCMC/run_Bridget_MC_slurm_v1.sh` and needs the two JSON inputs in `papers/CombinedPathzDM/MCMC/Input/`.
 
 ## Extra requirements for track F
 
@@ -49,7 +55,7 @@ Two further patches fix regressions that the series works around (known issues 1
 
 ## Running and testing
 
-Open the notebooks in Jupyter. Each states its prerequisites and run time (the whole series takes about 18 minutes).
+Open the notebooks in Jupyter. Each states its prerequisites and run time (the whole series takes about 25 minutes).
 `zdm/tests/test_tutorial_notebooks.py` checks that the notebooks are valid and that their links resolve (always), and executes them
 if `ZDM_TEST_NOTEBOOKS=1` is set. Executing needs `nbclient` and `ipykernel`.
 
@@ -95,3 +101,7 @@ Notebook D5 covers resolution and convergence for the grid, the beam and the wid
 17. The data file `p_mr_distributions_dz0.01_z_in_0_2.0.h5`, the default of `loudas_model`, is not tracked by git (`.gitignore` has `*.h5`).
 18. Several scripts in `zdm/scripts/Path/` are out of date: `path_interface.py` (`opt.host_model` no longer exists) and `estimate_path_priors.py` (`run_path` now returns a dictionary). The upstream `astropath` and `FRB` notebooks (`docs/nb`) also have failing cells (`FRB_example`, `P_U_x`, `FRB_Galaxies`, `FRB_Host_Associations`).
 19. `papers/CombinedPathzDM/MCMC/run_CRAFT_slurm.sh` refers to `Input/ics_path_mcmc_inputs.json`, which is not among the shipped input files (the shipped one is `path_mcmc_inputs.json`), and that file uses `pU_method = 1`, valid only for its synthetic catalogue.
+20. In the committed MCMC scripts the analysis hard-codes the stuck walkers (`badlist = [11, 39]` in `visualise_Bridget_MC.py`). In the chain this refers to two walkers whose log posterior is exactly 0 at every step; the cause (a likelihood that never evaluated?) has not been investigated.
+21. `run_Bridget_MC_slurm_v1.sh` repeats its command six times (600 steps) but the stored chain it is said to have produced has 2,400 steps, and `BridgetMC/Surveys/short_fake_CRACO_900.ecsv`, the survey it fits, is not in the repository.
+22. Every MCMC step rebuilds the incomplete-gamma spline (`init_igamma_splines`, `NSpline` = 16000 after `import zdm.loading`) and the width convolution (`WNInternalBins` = 10000): together they dominate the cost of a step and do not depend on the grid size. See B2.
+23. `average_grids.py` says example MCMC outputs are in `zdm/data/MCMC/`, but that directory holds only parameter files.
