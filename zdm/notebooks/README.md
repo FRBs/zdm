@@ -17,6 +17,9 @@ Run order: follow the **core path** (00 to 03) once, then choose the **track** f
 | C1 | `C1_repeat_grid` | **repeaters**: the repeat grid | 01 |
 | D1 | `D1_grid_internals` | **under the hood**: arrays inside a Grid | 01 |
 | C2 | `C2_repeater_fits` | **repeaters**: the CHIME likelihood and the repeater parameters (advanced) | C1, 03, B2 |
+| G1 | `G1_energetics_numerics` | **advanced numerics**: the spline table, its cost and accuracy | D4, E2, B2 |
+| G6 | `G6_dm_grid_numerics` | **advanced numerics**: normalisation, truncation and cell size of the cosmic-DM grid | E4, D5 |
+| G7 | `G7_profiling` | **advanced numerics**: profiling time and memory | B2, D5 |
 | D2 | `D2_widths_and_scattering` | burst widths, scattering and their frequency dependence | 02 |
 | D3 | `D3_dm_pieces` | cosmic, host and Milky Way DM | 02 |
 | D4 | `D4_energetics` | luminosity functions and source evolution | 02 |
@@ -33,7 +36,7 @@ Run order: follow the **core path** (00 to 03) once, then choose the **track** f
 | F4 | `F4_pxopt_given_xrad` | **hosts**: the combined likelihood p(x_opt\|x_rad) | F3, 03 |
 | F5 | `F5_fitting_host_parameters` | **hosts**: a toy MCMC for host parameters (advanced) | F4, MCMC series |
 
-Planned: an **advanced numerics** track (G): G1 Energetics numerics, G2 Beam numerics, G3 Source-evolution numerics, G4 Width and scattering numerics, G5 Repeater numerics, G6 The DM grid numerics, G7 Profiling a zDM step.
+Planned: the rest of the **advanced numerics** track (G2 Beam numerics, G3 Source-evolution numerics, G4 Width and scattering numerics, G5 Repeater numerics); G1, G6 and G7 are written.
 
 ## Extra requirements for B3
 
@@ -58,7 +61,7 @@ Four further patches fix bugs that the series works around (known issues 1, 2, 1
 
 ## Running and testing
 
-Open the notebooks in Jupyter. Each states its prerequisites and run time (the whole series takes about 30 minutes).
+Open the notebooks in Jupyter. Each states its prerequisites and run time (the whole series takes about 35 minutes).
 `zdm/tests/test_tutorial_notebooks.py` checks that the notebooks are valid and that their links resolve (always), and executes them
 if `ZDM_TEST_NOTEBOOKS=1` is set. Executing needs `nbclient` and `ipykernel`.
 
@@ -93,7 +96,7 @@ These are problems in `zdm` itself. The notebooks work around them and say so. P
 9. `figures.plot_grid` raises `TypeError` for `FRBZs=[None]`; it saves `temp.pdf` by default (`save=True`) and closes the figure unless `showplot=True`.
 10. `luminosity_function = 3` fails (`energetics.vector_cum_gamma_linear` calls `embed()` after a failed interpolation and then uses an unset variable); `luminosity_function = 1` is wired to start a debugger in `Grid.init_luminosity_functions`.
 11. Importing `zdm.repeat_grid` (which `zdm.loading` does) changes the module-level spline settings of `zdm.energetics` from (-9, 6, 1500) to (-10, 6, 16000).
-12. The mean of the tabulated `p(DM_cosmic|z)` is 2.5 to 3% below `pcosmic.get_mean_DM` at z = 1 to 2, independent of grid resolution (cause not investigated).
+12. The mean of the tabulated `p(DM_cosmic|z)` is 2.5 to 3% below `pcosmic.get_mean_DM` at z = 1 to 2 with the default `dmmax`. *Explained in notebook G6: it is the heavy high-DM tail cut off at `dmmax`; the gap closes as `dmmax` grows.* A residual +0.6% at z = 0.1 that does not depend on the cell size is not explained.
 13. `survey_dict`/`State` `halo_method = 1` fails with `ValueError: assignment destination is read-only` under pandas 3 (arrays taken from the DataFrame are read-only; `survey.process_dmhalo` modifies them).
 14. `Wmethod = 1` gives width weights `s.wplist` summing to about 1.8 rather than at most 1 (not investigated), and the `"updated"` scattering preset needs several GiB for a 250 x 700 grid.
 15. `np.trapz` no longer exists in NumPy 2; avoid it in new code.
@@ -109,9 +112,11 @@ Notebook D5 covers resolution and convergence for the grid, the beam and the wid
 22. Every MCMC step rebuilds the incomplete-gamma spline (`init_igamma_splines`, `NSpline` = 16000 after `import zdm.loading`) and the width convolution (`WNInternalBins` = 10000): together they dominate the cost of a step and do not depend on the grid size. See B2.
 23. `average_grids.py` says example MCMC outputs are in `zdm/data/MCMC/`; until `example.h5.gz` (used by B3) was added that directory held only parameter files.
 24. `repeat_Grid.calc_expected_repeat_bursts` divides by `Rgamma + 2`, so `Rgamma = -2.0` exactly raises `ZeroDivisionError` (the integral over the repeater rate distribution becomes logarithmic there and is not special-cased).
+25. `MCMC_wrap.py` parsed `--zmax` and `--dmmax` as integers, so decimal values were rejected. *Fixed on the `tutorials` branch (`fix4_mcmc_wrap_float_args.patch`).*
+26. `energetics.vector_cum_broken_schechter` raises `NameError: name 'floor' is not defined` when its break energy is more than 10^10 below its cut-off (`_broken_schechter_upper_gamma` also refers to an undefined `Spline_Min`).
+27. `pcosmic.iterate_C0` defaults to `Niter=10`, which has not converged at low redshift (the mean of the distribution over its own range is 1.039 at z = 0.1 and 1.014 at z = 0.5; with 100 iterations it is 1.0000), and it is calibrated to delta < 10. It only affects `get_zdm_grid(orig=True)`; the default uses a table from the `frb` package.
 
 ## Series notes
 
 How the series was built is recorded in `series_handoff.md`: the plan and the decisions taken, what each notebook covers, the numerical results checked while writing it, and the problems found in the code along the way (the known issues above are a summary of those). It is a working log rather than documentation. At the moment it sits next to this file, and it is due to move to `claude_prompts/`, where the project keeps its logs of work done with Claude; look there if it is no longer here.
 
-25. `MCMC_wrap.py` parsed `--zmax` and `--dmmax` as integers, so decimal values were rejected. *Fixed on the `tutorials` branch (`fix4_mcmc_wrap_float_args.patch`).*
