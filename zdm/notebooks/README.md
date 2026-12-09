@@ -115,6 +115,7 @@ Notebook D5 covers resolution and convergence for the grid, the beam and the wid
 25. `MCMC_wrap.py` parsed `--zmax` and `--dmmax` as integers, so decimal values were rejected. *Fixed on the `tutorials` branch (`fix4_mcmc_wrap_float_args.patch`).*
 26. `energetics.vector_cum_broken_schechter` raises `NameError: name 'floor' is not defined` when its break energy is more than 10^10 below its cut-off (`_broken_schechter_upper_gamma` also refers to an undefined `Spline_Min`).
 27. `pcosmic.iterate_C0` defaults to `Niter=10`, which has not converged at low redshift (the mean of the distribution over its own range is 1.039 at z = 0.1 and 1.014 at z = 0.5; with 100 iterations it is 1.0000), and it is calibrated to delta < 10. It only affects `get_zdm_grid(orig=True)`; the default uses a table from the `frb` package.
+28. The docstring of `astropath.path.PATH.init_theta_prior` gives `scale = 2.0` as an example of `exp(-2*theta/phi)`, but the code in `astropath/bayesian.py` uses a decay length of `phi * scale` (so `scale = 2.0` would be `exp(-theta/(2*phi))`). F1 follows the code.
 
 ## Series notes
 
