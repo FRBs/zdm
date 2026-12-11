@@ -33,7 +33,7 @@ Run order: follow the **core path** (00 to 03) once, then choose the **track** f
 | F1 | `F1_path_basics` | **hosts**: PATH, finding an FRB's host | 01 |
 | F2 | `F2_host_models` | **hosts**: the optical side: three host models, image completeness, and the unseen fraction P(U\|z) | F1 |
 | F3 | `F3_zdm_priors` | **hosts**: priors on host magnitude and P(U) from the DM | F1, F2, A1 |
-| F4 | `F4_pxopt_given_xrad` | **hosts**: the combined likelihood p(x_opt\|x_rad) | F2, F3, 03 |
+| F4 | `F4_pxopt_given_xrad` | **hosts**: the combined likelihood p(x_opt\|x_rad), and why the image size drops out | F2, F3, 03 |
 | F5 | `F5_fitting_host_parameters` | **hosts**: a toy MCMC for host parameters (advanced) | F4, MCMC series |
 
 Planned: the rest of the **advanced numerics** track (G2 Beam numerics, G3 Source-evolution numerics, G4 Width and scattering numerics, G5 Repeater numerics); G1, G6 and G7 are written.
